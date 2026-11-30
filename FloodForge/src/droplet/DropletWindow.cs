@@ -2184,7 +2184,8 @@ public static class DropletWindow {
 	private static void ExitDroplet() {
 		mode = Mode.World;
 		if (Settings.DropletKeepRelativePosition) {
-			WorldWindow.cameraOffset = Room.Position + cameraOffset;
+			WorldWindow.cameraOffset = Room.Position + targetCameraPan;
+			WorldWindow.cameraPanTo = WorldWindow.cameraOffset;
 			WorldWindow.cameraScale = targetCameraScale;
 		}
 		Room.MoveUpdate();
