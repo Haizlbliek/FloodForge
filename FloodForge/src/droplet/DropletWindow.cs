@@ -2258,7 +2258,7 @@ public static class DropletWindow {
 				]),
 
 				new Button("Exit Droplet", b =>{
-					if (DropletWindow.Room.fileModified)
+					if (DropletWindow.dropletHistory.HasUndos)
 						PopupManager.Add(new ConfirmPopup("Exit Droplet?\nUnsaved changes will be lost").Okay(ExitDroplet));
 					else
 						ExitDroplet();
