@@ -2181,6 +2181,16 @@ public static class DropletWindow {
 		}
 	}
 
+	private static void ExitDroplet() {
+		mode = Mode.World;
+		if (Settings.DropletKeepRelativePosition) {
+			WorldWindow.cameraOffset = Room.Position + cameraOffset;
+			WorldWindow.cameraScale = targetCameraScale;
+		}
+		Room.MoveUpdate();
+		DropletWindow.Reset();
+	}
+
 	public class DropletMenuItems : MenuItems {
 		public DropletMenuItems() {
 			this.items = [
@@ -2247,15 +2257,10 @@ public static class DropletWindow {
 				]),
 
 				new Button("Exit Droplet", b =>{
-					PopupManager.Add(new ConfirmPopup("Exit Droplet?\nUnsaved changes will be lost").Okay(() => {
-						mode = Mode.World;
-						if (Settings.DropletKeepRelativePosition) {
-							WorldWindow.cameraOffset = Room.Position + cameraOffset;
-							WorldWindow.cameraScale = targetCameraScale;
-						}
-						Room.MoveUpdate();
-						DropletWindow.Reset();
-					}));
+					if (DropletWindow.Room.fileModified)
+						PopupManager.Add(new ConfirmPopup("Exit Droplet?\nUnsaved changes will be lost").Okay(ExitDroplet));
+					else
+						ExitDroplet();
 				}),
 
 				new Button("Help", button => {
