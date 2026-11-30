@@ -40,7 +40,7 @@ public class OffscreenRoom : Room {
 	}
 
 	public override void DrawOccupiedDens(Vector2 renderedPosition) {
-		DrawDen(this.dens[0], renderedPosition.x + this.width * 0.5f, renderedPosition.y - this.height * 0.25f, WorldWindow.denRoom == this && WorldWindow.hoveredDen == 0, WorldWindow.HoveringDraggable == this);
+		DrawDen(this.GetDen(), renderedPosition.x + this.width * 0.5f, renderedPosition.y - this.height * 0.25f, WorldWindow.denRoom == this && WorldWindow.hoveredDen == 0, WorldWindow.HoveringDraggable == this);
 	}
 
 	public override void Draw(WorldWindow.RoomPosition positionType) {
