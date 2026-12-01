@@ -691,21 +691,38 @@ public static class WorldWindow {
 			}
 
 			if (selectingState == SelectingState.Selecting) { // if we were creating a selectionbox and just released
+				bool positive = !Input.ModifiersPressed(Input.Modifier.Control);
 				foreach (Room room in region.rooms) { // check what rooms are in the box and add them to the selectedrooms
-					if (room.Intersects(selectionStart, selectionEnd) && room.Selectable)
-						selectedDraggables.Add(room);
+					if (room.Intersects(selectionStart, selectionEnd) && room.Selectable) {
+						if (positive)
+							selectedDraggables.Add(room);
+						else
+							selectedDraggables.Remove(room);
+					}
 				}
 				foreach (ReferenceImage image in referenceImages) {
-					if (image.Intersects(selectionStart, selectionEnd) && image.Selectable)
-						selectedDraggables.Add(image);
+					if (image.Intersects(selectionStart, selectionEnd) && image.Selectable) {
+						if (positive)
+							selectedDraggables.Add(image);
+						else
+							selectedDraggables.Remove(image);
+					}
 				}
 				foreach (ReplaceRoom replaceRoom in replaceRooms) {
-					if (replaceRoom.Intersects(selectionStart, selectionEnd) && replaceRoom.Selectable)
-						selectedDraggables.Add(replaceRoom);
+					if (replaceRoom.Intersects(selectionStart, selectionEnd) && replaceRoom.Selectable) {
+						if (positive)
+							selectedDraggables.Add(replaceRoom);
+						else
+							selectedDraggables.Remove(replaceRoom);
+					}
 				}
 				foreach (Connection connection in region.connections) {
-					if (connection.Intersects(selectionStart, selectionEnd, WorldWindow.SelectorScale * 0.25f) && connection.Selectable)
-						selectedConnections.Add(connection);
+					if (connection.Intersects(selectionStart, selectionEnd, WorldWindow.SelectorScale * 0.25f) && connection.Selectable) {
+						if (positive)
+							selectedConnections.Add(connection);
+						else
+							selectedConnections.Remove(connection);
+					}
 				}
 			}
 
