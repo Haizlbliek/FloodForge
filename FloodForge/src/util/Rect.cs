@@ -75,6 +75,10 @@ public struct Rect {
 		return new Rect(left.x0 + right.x, left.y0 + right.y, left.x1 + right.x, left.y1 + right.y);
 	}
 
+	public static Rect operator -(Rect left, Vector2 right) {
+		return new Rect(left.x0 - right.x, left.y0 - right.y, left.x1 - right.x, left.y1 - right.y);
+	}
+
 	public static Rect FromSize(float x, float y, float width, float height) {
 		return new Rect(x, y, x + width, y + height);
 	}
