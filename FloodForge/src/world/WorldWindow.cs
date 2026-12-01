@@ -1041,21 +1041,14 @@ public static class WorldWindow {
 				rooms.ForEach(r => { if (r.data.lockState == RoomLockState.none) unlockedRoomConditionals.Add(r.conditional); } );
 
 				if (unlockedRoomConditionals.Count != 0 || connections.Count != 0) {
-					ConditionalPopup? conditionalPopup = null;
-
-					if (hasSelectedRooms && !hasSelectedConnections) {
-						conditionalPopup = PopupManager.Add(new ConditionalPopup([.. unlockedRoomConditionals]));
-						conditionalPopup.Title($"Conditional - {(unlockedRoomConditionals.Count > 1 ? $"{unlockedRoomConditionals.Count} Multiple Rooms" : "Room")}");
-					}
-					else if (hasSelectedConnections && !hasSelectedRooms) {
-						conditionalPopup = PopupManager.Add(new ConditionalPopup([.. connectionConditionals]));
-						conditionalPopup.Title($"Conditional - {(connections.Count > 1 ? $"{connections.Count} Connections" : "Connection")}");
-					}
+					if (hasSelectedRooms && !hasSelectedConnections)
+						PopupManager.Add(new ConditionalPopup([.. unlockedRoomConditionals])).Title($"Conditional - {(unlockedRoomConditionals.Count > 1 ? $"{unlockedRoomConditionals.Count} Multiple Rooms" : "Room")}").Translate(Mouse.Pos, true);
+					else if (hasSelectedConnections && !hasSelectedRooms)
+						PopupManager.Add(new ConditionalPopup([.. connectionConditionals])).Title($"Conditional - {(connections.Count > 1 ? $"{connections.Count} Connections" : "Connection")}").Translate(Mouse.Pos, true);
 					else {
 						List<Conditional> allConditionals = [.. unlockedRoomConditionals];
 						allConditionals.AddRange(connectionConditionals);
-						conditionalPopup = PopupManager.Add(new ConditionalPopup([.. allConditionals]));
-						conditionalPopup.Title($"Conditional - {$"{connections.Count} Connection{(connections.Count > 1 ? "s" : "")} and {unlockedRoomConditionals.Count} Room{(unlockedRoomConditionals.Count > 1 ? "s" : "")}"}");
+						PopupManager.Add(new ConditionalPopup([.. allConditionals])).Title($"Conditional - {$"{connections.Count} Connection{(connections.Count > 1 ? "s" : "")} and {unlockedRoomConditionals.Count} Room{(unlockedRoomConditionals.Count > 1 ? "s" : "")}"}").Translate(Mouse.Pos, true);
 					}
 				}
 			}
