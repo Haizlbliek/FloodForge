@@ -46,7 +46,7 @@ public static class WorldWindow {
 	private static Vector2 lastNormalCameraOffset = Vector2.Zero;
 	private static bool cameraPanning = false;
 	private static bool cameraPanningBlocked = false;
-	private static Vector2 cameraPanTo = Vector2.Zero;
+	public static Vector2 cameraPanTo = Vector2.Zero;
 	private static Vector2 cameraPanStart = Vector2.Zero;
 	private static Vector2 cameraPanStartMouse = Vector2.Zero;
 	public static float cameraScale = 32f;
