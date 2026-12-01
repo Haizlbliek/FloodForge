@@ -266,7 +266,7 @@ public static class WorldWindow {
 		hoveredRoomExit = -1;
 		hoveredShortcutEntrance = -1;
 		foreach (Room room in WorldWindow.region.rooms) {
-			if (!WorldWindow.VisibleLayers[room.data.layer])
+			if (!room.Visible)
 				continue;
 
 			for (uint i = 0; i < room.roomExits.Count; i++) {
@@ -1199,7 +1199,7 @@ public static class WorldWindow {
 
 			if (!room.data.merge)
 				continue;
-			if (!VisibleLayers[room.data.layer] || !timelineCullResult) {	
+			if (!room.Visible || !timelineCullResult) {	
 				continue;
 			}
 
@@ -1213,7 +1213,7 @@ public static class WorldWindow {
 		}
 		Profiler.MarkPoint("rooms", 2, true);
 		foreach (Room room in WorldWindow.region.rooms) {
-			if (!VisibleLayers[room.data.layer] || !timelineCullResults[room])
+			if (!room.Visible || !timelineCullResults[room])
 				continue;
 
 			Profiler.MarkPoint("rooms", 1, true);
@@ -1318,7 +1318,7 @@ public static class WorldWindow {
 
 		// I'm not the biggest fan of the way this works, but I can't think of any other method that isn't much more complicated and obtuse.
 		foreach (Room room in WorldWindow.region.rooms) {
-			if (WorldWindow.VisibleCreatures && VisibleLayers[room.data.layer] && timelineCullResults[room]) {
+			if (WorldWindow.VisibleCreatures && room.Visible && timelineCullResults[room]) {
 				if (PositionType == RoomPosition.Both) {
 					room.DrawEmptyDens(room.CanonPosition);
 					room.DrawEmptyDens(room.DevPosition);
@@ -1329,7 +1329,7 @@ public static class WorldWindow {
 		}
 
 		foreach (Room room in WorldWindow.region.rooms) {
-			if (WorldWindow.VisibleCreatures && VisibleLayers[room.data.layer] && timelineCullResults[room]) {
+			if (WorldWindow.VisibleCreatures && room.Visible && timelineCullResults[room]) {
 				if (PositionType == RoomPosition.Both) {
 					room.DrawOccupiedDens(room.CanonPosition);
 					room.DrawOccupiedDens(room.DevPosition);
@@ -1340,7 +1340,7 @@ public static class WorldWindow {
 		}
 
 		foreach (Room room in WorldWindow.region.rooms) {
-			if (!timelineCullResults[room] || !VisibleLayers[room.data.layer])
+			if (!timelineCullResults[room] || !room.Visible)
 				continue;
 			if (PositionType == RoomPosition.Both) {
 				room.PostDraw(RoomPosition.Canon);

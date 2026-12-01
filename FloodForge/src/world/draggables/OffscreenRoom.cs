@@ -5,7 +5,7 @@ public class OffscreenRoom : Room {
 	}
 	
 	protected override bool IsVisible() {
-		return base.IsVisible() && WorldWindow.VisibleCreatures;
+		return WorldWindow.VisibleCreatures;
 	}
 
 	public Den GetDen() {
@@ -45,6 +45,11 @@ public class OffscreenRoom : Room {
 
 	public override void DrawOccupiedDens(Vector2 renderedPosition) {
 		DrawDen(this.GetDen(), renderedPosition.x + this.width * 0.5f, renderedPosition.y - this.height * 0.25f, WorldWindow.denRoom == this && WorldWindow.hoveredDen == 0, WorldWindow.HoveringDraggable == this);
+	}
+
+	protected override void DrawNodeIndices(Vector2 renderedPosition) {
+		if (this.Visible)
+			base.DrawNodeIndices(renderedPosition);
 	}
 
 	public override void Draw(WorldWindow.RoomPosition positionType) {
