@@ -782,7 +782,7 @@ public static class WorldExporter {
 		return warpNames.TryGetValue(name, out string? value) ? value : name;
 	}
 
-	private static string GetFileName(string roomName) {
+	public static string GetFileName(string roomName) {
 		if (WorldWindow.region.roomFilesLowerCase != null) {
 			return (bool)WorldWindow.region.roomFilesLowerCase ? roomName.ToLowerInvariant() : roomName.ToUpperInvariant();
 		}

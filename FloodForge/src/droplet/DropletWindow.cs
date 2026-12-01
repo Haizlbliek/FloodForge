@@ -3,6 +3,7 @@ using System.Text;
 using FloodForge.History;
 using FloodForge.Popups;
 using FloodForge.World;
+using StbImageWriteSharp;
 using Stride.Core.Extensions;
 using static FloodForge.Main;
 
@@ -2014,7 +2015,24 @@ public static class DropletWindow {
 				break;
 			}
 		}
-		Room.renderedImages = [.. renderedImages];
+		if (Settings.UpdateRoomImagesOnExport)
+			Room.renderedImages = [.. renderedImages];
+		else {
+			Logger.Info($"saving rendered images for room {Room.name}");
+			foreach ((string imageID, byte[] image) in Room.renderedImages) {
+				try {
+					string imageOutputPath = Path.Combine("renderOutput", WorldWindow.region.acronym, $"{WorldExporter.GetFileName(Room.name)}{imageID}.png");
+					Logger.Info($"    saving {imageOutputPath}");
+					using Stream stream = File.OpenWrite(imageOutputPath);
+					ImageWriter writer = new ImageWriter();
+					writer.WritePng(image, Main.CameraTextureWidth, Main.CameraTextureHeight, ColorComponents.RedGreenBlue, stream);
+				}
+				catch (Exception ex) {
+					Logger.Error("Exporting screen failed: " + ex.Message);
+				}
+			}
+			Room.renderedImages = [];
+		}
 		return success;
 	}
 
