@@ -6,6 +6,7 @@ namespace FloodForge.World;
 
 public class ConditionPopup : TimelinePopup {
 	protected HashSet<Condition> conditions;
+	protected PreProcessorPopup? preProcessorPopup;
 
 	protected TimelineType ConditionalTimelineType {
 		get => this.conditions.First().timeline.timelineType;
@@ -52,10 +53,17 @@ public class ConditionPopup : TimelinePopup {
 			return;
 		float buttonSideDist = float.Min(this.bounds.Width - 0.02f, 0.6f) * 0.5f;
 		Rect editPreProcessorsRect = new(this.bounds.CenterX - buttonSideDist, this.bounds.y0 + 0.06f, this.bounds.CenterX + buttonSideDist, this.bounds.y0 + 0.01f);
-		if (UI.TextButton($"Edit Condition", editPreProcessorsRect)) {
+		if (UI.TextButton($"Edit Condition", editPreProcessorsRect) && (this.preProcessorPopup == null || !PopupManager.Windows.Contains(this.preProcessorPopup))) {
 			List<PreProcessors> preProcessors = [];
 			this.conditions.ForEach(i => preProcessors.Add(i.preProcessors));
-			PopupManager.Add(new PreProcessorPopup([.. preProcessors])).Title("Editing preProcessors").Translate(Mouse.Pos);
+			this.preProcessorPopup = (PreProcessorPopup)PopupManager.Add(new PreProcessorPopup([.. preProcessors])).Title("Editing preProcessors").Translate(Mouse.Pos);
 		}
+	}
+
+	public override void Close() {
+		this.conditions.ForEach(c => c.conditionPopup = null);
+		this.preProcessorPopup?.Close();
+		this.preProcessorPopup = null;
+		base.Close();
 	}
 }

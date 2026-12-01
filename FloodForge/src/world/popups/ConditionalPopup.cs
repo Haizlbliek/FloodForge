@@ -85,6 +85,7 @@ public class ConditionalPopup : Popup {
 	}
 
 	protected void DeleteCondition(VirtualCondition conditionToDelete) {
+		conditionToDelete.conditionPopup?.Close();
 		ConditionChange virtualChange = new(this.virtualConditional, false);
 		virtualChange.AddCondition(conditionToDelete);
 		List<ConditionChange> changes = [ virtualChange ];
@@ -142,6 +143,8 @@ public class ConditionalPopup : Popup {
 	public override void Close() {
 		Main.Scroll -= this.Scroll;
 		Program.gl.Disable(EnableCap.ScissorTest);
+		foreach (Condition condition in this.virtualConditional.conditions)
+			condition.conditionPopup?.Close();
 		this.virtualConditional.conditionalPopup = null;
 		base.Close();
 	}
