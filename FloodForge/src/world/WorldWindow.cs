@@ -1009,12 +1009,37 @@ public static class WorldWindow {
 		}
 
 		if (Input.JustPressed(Keys.ChangeConditionals)) {
-			if (HoveringConnection != null)
-				PopupManager.Add(new ConditionalPopup(HoveringConnection.conditional)).Title("Conditional - Connection");
+			bool hasSelectedRooms = HoveringOrSelectedRooms(out HashSet<Room> rooms);
+			bool hasSelectedConnections = HoveringOrSelectedConnections(out HashSet<Connection> connections);
+			if (hasSelectedRooms || hasSelectedConnections) {
+				connections ??= [];
+				List<Conditional> connectionConditionals = [];
+				connections.ForEach(c => connectionConditionals.Add(c.conditional));
+
+				HashSet<Conditional> unlockedRoomConditionals = [];
+				rooms.ForEach(r => { if (r.data.lockState == RoomLockState.none) unlockedRoomConditionals.Add(r.conditional); } );
+
+				if (unlockedRoomConditionals.Count != 0 || connections.Count != 0) {
+					ConditionalPopup? conditionalPopup = null;
+
+					if (hasSelectedRooms && !hasSelectedConnections) {
+						conditionalPopup = PopupManager.Add(new ConditionalPopup([.. unlockedRoomConditionals]));
+						conditionalPopup.Title($"Conditional - {(unlockedRoomConditionals.Count > 1 ? $"{unlockedRoomConditionals.Count} Multiple Rooms" : "Room")}");
+					}
+					else if (hasSelectedConnections && !hasSelectedRooms) {
+						conditionalPopup = PopupManager.Add(new ConditionalPopup([.. connectionConditionals]));
+						conditionalPopup.Title($"Conditional - {(connections.Count > 1 ? $"{connections.Count} Connections" : "Connection")}");
+					}
+					else {
+						List<Conditional> allConditionals = [.. unlockedRoomConditionals];
+						allConditionals.AddRange(connectionConditionals);
+						conditionalPopup = PopupManager.Add(new ConditionalPopup([.. allConditionals]));
+						conditionalPopup.Title($"Conditional - {$"{connections.Count} Connection{(connections.Count > 1 ? "s" : "")} and {unlockedRoomConditionals.Count} Room{(unlockedRoomConditionals.Count > 1 ? "s" : "")}"}");
+					}
+				}
+			}
 			else if (HoveringReplaceRoom != null && HoveringReplaceRoom.lockState != RoomLockState.locked)
 				PopupManager.Add(new ConditionPopup(HoveringReplaceRoom.condition).Title($"Condition - {HoveringReplaceRoom.replacingRoom.name}"));
-			else if (HoveringRoom != null && HoveringRoom.data.lockState != RoomLockState.locked)
-				PopupManager.Add(new ConditionalPopup(HoveringRoom.conditional)).Title($"Conditional - {HoveringRoom.name}");
 		}
 
 		if (Input.JustPressed(Keys.EditRoom)) {
