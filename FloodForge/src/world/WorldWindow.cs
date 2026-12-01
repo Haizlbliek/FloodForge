@@ -2148,7 +2148,7 @@ public static class WorldWindow {
 					new Button("Add Room",
 						button => {
 							PopupManager.Add(
-								new FilesystemPopup(s => HandleRoomFilesSelected(s), 1)
+								new FilesystemPopup(s => HandleRoomFilesSelected(s), FilesystemPopup.DirectoryIndex.Rooms)
 									.Filter(new Regex("((?!.*_settings)(?=.+_.+).+\\.txt)|(gate_([^._-]+)_([^._-]+)\\.txt)"))
 									.Multiple()
 									.Hint("xx_a01.txt")

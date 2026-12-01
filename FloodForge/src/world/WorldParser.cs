@@ -1418,6 +1418,9 @@ public static class WorldParser {
 			finalText += "\nCheck log.txt for more information";
 			PopupManager.Add(finalText);
 		}
+
+		FilesystemPopup.SetPreviousDirectory(FilesystemPopup.DirectoryIndex.Rooms, WorldWindow.region.importRoomsPath);
+
 		return true;
 	}
 
