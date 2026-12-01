@@ -56,7 +56,6 @@ public static class DropletWindow {
 	private static Rect roomRect;
 	private static Vector2i mouseTile;
 	private static Vector2i lastMouseTile;
-	private static bool lastMouseDrawing;
 	private static bool blockMouse;
 
 	private static EditorTab currentTab;
@@ -395,30 +394,36 @@ public static class DropletWindow {
 	}
 
 	private static Vector2i drawStart;
-	private static int drawingState = -1;
-	// -1 == no drawing
-	// 0 == creating rectangle mouseL
-	// 1 == creating rectangle mouseR
-	// 2 == drawing stroke
-	// 3 == drawing line L
-	// 4 == drawing line R
+	private static DrawingState drawingState = DrawingState.NoDrawing;
+	private enum DrawingState {
+		NoDrawing,
+		CreatingRectangleMouseL,
+		CreatingRectangleMouseR,
+		DrawingStroke,
+		DrawingLineL,
+		DrawingLineR,
+	}
 	private static Vector2i selectionStart;
 	private static Vector2i selectionEnd;
 	private static uint[] selectionGeometry = [];
 	private static SelectionButtonPopup? selectionButtonPopup;
-	public static int selectionState = -1;
-	// -1 == not selecting
-	// 0 == pressed ctrl+E
-	// 1 == creating rectangle
-	// 2 == done creating rectangle
-	// 3 == in move mode
+	public static SelectionState selectionState = SelectionState.NotSelecting;
+	public enum SelectionState {
+		NotSelecting,
+		PressedCtrlE,
+		CreatingRectangle,
+		DoneCreatingRectangle,
+		InMoveMode,
+	}
 	private static bool dragging = false;
 	private static Vector2i totalDragged;
 	private static Vector2i currentDragged;
-	public static int selectionModificationMode = -1;
-	// -1 == no mode set
-	// 0 == copy
-	// 1 == cut
+	public static SelectionModificationMode selectionModificationMode = SelectionModificationMode.None;
+	public enum SelectionModificationMode {
+		None,
+		Copy,
+		Cut
+	}
 	private static MassChange? cutChange;
 
 	private static void UpdateGeometryTab() {
@@ -442,8 +447,8 @@ public static class DropletWindow {
 			}
 
 			if (Input.JustPressed(Keys.SelectionMode)) {
-				if (drawingState == -1 && selectionState == -1) {
-					selectionState = 0;
+				if (drawingState == DrawingState.NoDrawing && selectionState == SelectionState.NotSelecting) {
+					selectionState = SelectionState.PressedCtrlE;
 				}
 			}
 
@@ -457,36 +462,36 @@ public static class DropletWindow {
 			UI.font.Write($"x:{mouseTile.x} y:{mouseTile.y}", mouseTile.x, -mouseTile.y + 1, 0.6f);
 		}
 
-		if (selectionState == -1 && !preventMouseInteraction) {
-			if (drawingState == 0 || drawingState == 1) { // if we are making a rectangle
-				if ((drawingState == 0 && !Mouse.Left) || (drawingState == 1 && !Mouse.Right)) { // if we are done with dragging the rectangle
+		if (selectionState == SelectionState.NotSelecting && !preventMouseInteraction) {
+			if (drawingState == DrawingState.CreatingRectangleMouseL || drawingState == DrawingState.CreatingRectangleMouseR) { // if we are making a rectangle
+				if ((drawingState == DrawingState.CreatingRectangleMouseL && !Mouse.Left) || (drawingState == DrawingState.CreatingRectangleMouseR && !Mouse.Right)) { // if we are done with dragging the rectangle
 					dropletHistory.StartCollectingChanges([typeof(TileChange)]);
 					for (int x = Math.Min(drawStart.x, mouseTile.x); x <= Math.Max(drawStart.x, mouseTile.x); x++) {
 						for (int y = Math.Min(drawStart.y, mouseTile.y); y <= Math.Max(drawStart.y, mouseTile.y); y++) {
-							ApplyTool(x, y, drawingState == 1);
+							ApplyTool(x, y, drawingState == DrawingState.CreatingRectangleMouseR);
 						}
 					}
 					dropletHistory.GetAndApplyCollectedMassChange(dropIfEmpty: true);
-					drawingState = -1; // then, return to original state
+					drawingState = DrawingState.NoDrawing; // then, return to original state
 				}
 			}
-			else if (drawingState == 3 || drawingState == 4) {
-				if ((drawingState == 3 && !Mouse.Left) || (drawingState == 4 && !Mouse.Right)) {
+			else if (drawingState == DrawingState.DrawingLineL || drawingState == DrawingState.DrawingLineR) {
+				if ((drawingState == DrawingState.DrawingLineL && !Mouse.Left) || (drawingState == DrawingState.DrawingLineR && !Mouse.Right)) {
 					dropletHistory.StartCollectingChanges([typeof(TileChange)]);
 					List <Vector2i> drawLine = LevelUtils.Line(drawStart.x, drawStart.y, mouseTile.x, mouseTile.y, selectedTool == GeometryTool.Shortcut);
 					foreach (Vector2i point in drawLine) {
 						if (Room.Inside(point)) {
-							ApplyTool(point.x, point.y, drawingState == 4);
+							ApplyTool(point.x, point.y, drawingState == DrawingState.DrawingLineR);
 						}
 					}
 					dropletHistory.GetAndApplyCollectedMassChange(dropIfEmpty: true);
-					drawingState = -1; // then, return to original state
+					drawingState = DrawingState.NoDrawing; // then, return to original state
 				}
 			}
-			else if (drawingState == 2) { // if we are drawing a stroke
+			else if (drawingState == DrawingState.DrawingStroke) { // if we are drawing a stroke
 				if (!(Mouse.Left || Mouse.Right) || Input.ModifiersPressed(Input.Modifier.Shift) || Input.ModifiersPressed(Input.Modifier.Control)) { // and are ending said stroke
 					dropletHistory.GetAndApplyCollectedMassChange(dropIfEmpty: true);
-					drawingState = -1;
+					drawingState = DrawingState.NoDrawing;
 				}
 				else if ((Mouse.Left || Mouse.Right) && (lastMouseTile != mouseTile)) {
 					List<Vector2i> drawLine = LevelUtils.Line(lastMouseTile.x, lastMouseTile.y, mouseTile.x, mouseTile.y, selectedTool == GeometryTool.Shortcut);
@@ -498,11 +503,11 @@ public static class DropletWindow {
 				}
 			}
 			else if (Input.ModifiersPressed(Input.Modifier.Shift) && (Mouse.Left || Mouse.Right)) { // if we aren't already making a rectangle but are holding shift & mouse,
-				drawingState = Mouse.Left ? 0 : 1; // start making a rectangle
+				drawingState = Mouse.Left ? DrawingState.CreatingRectangleMouseL : DrawingState.CreatingRectangleMouseR; // start making a rectangle
 				drawStart = mouseTile;
 			}
 			else if (Input.ModifiersPressed(Input.Modifier.Control) && (Mouse.Left || Mouse.Right)) {
-				drawingState = Mouse.Left ? 3 : 4;
+				drawingState = Mouse.Left ? DrawingState.DrawingLineL : DrawingState.DrawingLineR;
 				drawStart = mouseTile;
 			}
 			else if ((selectedTool == GeometryTool.Wall || selectedTool == GeometryTool.BackgroundWall) && Input.Pressed(Keys.FloodFill) && (Mouse.JustLeft || Mouse.JustRight) && Room.Inside(mouseTile)) {
@@ -546,9 +551,9 @@ public static class DropletWindow {
 				dropletHistory.GetAndApplyCollectedMassChange(dropIfEmpty: true);
 			}
 			else if (Mouse.JustLeft || Mouse.JustRight) {
-				if (drawingState == -1) {
+				if (drawingState == DrawingState.NoDrawing) {
 					dropletHistory.StartCollectingChanges([typeof(TileChange)]);
-					drawingState = 2;
+					drawingState = DrawingState.DrawingStroke;
 				}
 				if (Room.Inside(mouseTile)) {
 					ApplyTool(mouseTile.x, mouseTile.y, Mouse.Right);
@@ -556,14 +561,14 @@ public static class DropletWindow {
 			}
 
 			Immediate.Color(Themes.RoomBorderHighlight);
-			if (drawingState == 0 || drawingState == 1) {
+			if (drawingState == DrawingState.CreatingRectangleMouseL || drawingState == DrawingState.CreatingRectangleMouseR) {
 				int sx = Math.Min(drawStart.x, mouseTile.x);
 				int sy = Math.Min(drawStart.y, mouseTile.y);
 				int ex = Math.Max(drawStart.x, mouseTile.x);
 				int ey = Math.Max(drawStart.y, mouseTile.y);
 				UI.StrokeRect(new Rect(roomRect.x0 + sx, roomRect.y1 - sy, roomRect.x0 + ex + 1, roomRect.y1 - ey - 1));
 			}
-			else if (drawingState == 3 || drawingState == 4) {
+			else if (drawingState == DrawingState.DrawingLineL || drawingState == DrawingState.DrawingLineR) {
 				Program.gl.Enable(EnableCap.Blend);
 				Immediate.Alpha(0.5f);
 				List <Vector2i> drawLine = LevelUtils.Line(drawStart.x, drawStart.y, mouseTile.x, mouseTile.y, selectedTool == GeometryTool.Shortcut);
@@ -576,39 +581,39 @@ public static class DropletWindow {
 			else
 				UI.StrokeRect(Rect.FromSize(roomRect.x0 + mouseTile.x, roomRect.y1 - mouseTile.y - 1, 1f, 1f));
 		}
-		else if (selectionState != -1) {
+		else if (selectionState != SelectionState.NotSelecting) {
 			if (selectionButtonPopup != null) {
 				float TLX = Math.Min(selectionStart.x, selectionEnd.x);
 				float TLY = -Math.Min(selectionStart.y, selectionEnd.y);
 				selectionButtonPopup.SetPosition((new Vector2 (TLX, TLY) - cameraOffset) / cameraScale);
 			}
-			if (selectionState == 0 && !preventMouseInteraction) { // 0 == pressed ctrl+E
+			if (selectionState == SelectionState.PressedCtrlE && !preventMouseInteraction) { // 0 == pressed ctrl+E
 				if (Mouse.Right)
-					selectionState = -1;
+					selectionState = SelectionState.NotSelecting;
 				if (Mouse.JustLeft) {
 					selectionStart = mouseTile;
 					selectionEnd = mouseTile;
-					selectionState = 1;
+					selectionState = SelectionState.CreatingRectangle;
 				}
 			}
-			if (selectionState == 1) { // 1 == creating rectangle
+			if (selectionState == SelectionState.CreatingRectangle) { // 1 == creating rectangle
 				if (Mouse.Right && !preventMouseInteraction)
-					selectionState = -1;
+					selectionState = SelectionState.NotSelecting;
 				else if (!Mouse.Left) {
 					selectionEnd = mouseTile;
 					// make selectionStart smallest & selectionEnd the largest
 					(selectionStart, selectionEnd) = (new(Math.Min(selectionStart.x, selectionEnd.x), Math.Min(selectionStart.y, selectionEnd.y)), new(Math.Max(selectionStart.x, selectionEnd.x), Math.Max(selectionStart.y, selectionEnd.y)));
-					selectionState = 2;
+					selectionState = SelectionState.DoneCreatingRectangle;
 					selectionButtonPopup = new SelectionButtonPopup();
 					PopupManager.Add(selectionButtonPopup, addBehind: true);
 				}
 			}
-			if (selectionState == 2 && !preventMouseInteraction) { // 2 == done creating rectangle
+			if (selectionState == SelectionState.DoneCreatingRectangle && !preventMouseInteraction) { // 2 == done creating rectangle
 				if (Mouse.Right)
-					selectionState = -1;
+					selectionState = SelectionState.NotSelecting;
 				// waiting for SelectionButtonPopup
 			}
-			if (selectionState == 3) {
+			if (selectionState == SelectionState.InMoveMode) {
 				Rect selectionRect = new Rect(selectionStart + totalDragged, selectionEnd + totalDragged + Vector2.One);
 				if (!preventMouseInteraction) {
 					if (Mouse.JustLeft && selectionRect.Inside(mouseTile)) {
@@ -627,18 +632,18 @@ public static class DropletWindow {
 			}
 			
 			Immediate.Color(Color.Grey);
-			if (selectionState == 0) {
+			if (selectionState == SelectionState.PressedCtrlE) {
 				UI.StrokeRect(Rect.FromSize(roomRect.x0 + mouseTile.x, roomRect.y1 - mouseTile.y - 1, 1f, 1f));
 			}
-			if (selectionState == 1 || selectionState == 2) {
-				Vector2i endPos = selectionState == 2 ? selectionEnd : mouseTile;
+			if (selectionState == SelectionState.CreatingRectangle || selectionState == SelectionState.DoneCreatingRectangle) {
+				Vector2i endPos = selectionState == SelectionState.DoneCreatingRectangle ? selectionEnd : mouseTile;
 				int sx = Math.Min(selectionStart.x, endPos.x);
 				int sy = Math.Min(selectionStart.y, endPos.y);
 				int ex = Math.Max(selectionStart.x, endPos.x);
 				int ey = Math.Max(selectionStart.y, endPos.y);
 				UI.StrokeRect(new Rect(roomRect.x0 + sx, roomRect.y1 - sy, roomRect.x0 + ex + 1, roomRect.y1 - ey - 1));
 			}
-			if (selectionState == 3) {
+			if (selectionState == SelectionState.InMoveMode) {
 				Rect rect = new Rect(selectionStart * Vector2.NegY, (selectionEnd + Vector2.One) * Vector2.NegY);
 				Immediate.Color(Color.Grey);
 				UI.StrokeRect(rect);
@@ -649,8 +654,6 @@ public static class DropletWindow {
 				UI.StrokeRect(rect.x0 + currentDragged.x, rect.y0 - currentDragged.y, rect.x1 + currentDragged.x, rect.y1 - currentDragged.y);
 			}
 		}
-
-		lastMouseDrawing = Mouse.Left || Mouse.Right;
 	}
 
 	public static void InitiateSelectionMove() {
@@ -661,7 +664,7 @@ public static class DropletWindow {
 		for (int x = selectionStart.x; x <= selectionEnd.x; x++) {
 			for (int y = selectionStart.y; y <= selectionEnd.y; y++) {
 				selectionGeometry[i] = Room.GetTile(x, y);
-				if (selectionModificationMode == 1) {	
+				if (selectionModificationMode == SelectionModificationMode.Cut) {	
 					if (x >= 0 && y >= 0 && x < Room.width & y < Room.height) {
 						int index = x * Room.height + y;
 						tileChanges.Add(new(new (x, y), Room.geometry[index], 0));
@@ -671,13 +674,13 @@ public static class DropletWindow {
 				i++;
 			}
 		}
-		if (selectionModificationMode == 1) {
+		if (selectionModificationMode == SelectionModificationMode.Cut) {
 			cutChange = new MassChange([.. tileChanges]);
 			dropletHistory.Apply(cutChange);
 		}
 		else
 			cutChange = null;
-		selectionState = 3;
+		selectionState = SelectionState.InMoveMode;
 		totalDragged = Vector2i.Zero;
 		currentDragged = Vector2i.Zero;
 	}
@@ -704,7 +707,7 @@ public static class DropletWindow {
 			cutChange.Merge(pasteChange);
 		else
 			dropletHistory.Apply(pasteChange);
-		selectionState = -1;
+		selectionState = SelectionState.NotSelecting;
 	}
 
 	// REVIEW - create a more streamlined version of this?
@@ -1131,9 +1134,9 @@ public static class DropletWindow {
 		hoverText = "";
 
 		if (!Mouse.Left && !Mouse.Right) {
-			if (Input.JustPressed(Keys.Tab1)) { currentTab = EditorTab.Details;  selectionState = -1; }
+			if (Input.JustPressed(Keys.Tab1)) { currentTab = EditorTab.Details;  selectionState = SelectionState.NotSelecting; }
 			if (Input.JustPressed(Keys.Tab2)) currentTab = EditorTab.Geometry;
-			if (Input.JustPressed(Keys.Tab3)) { currentTab = EditorTab.Camera;  selectionState = -1; }
+			if (Input.JustPressed(Keys.Tab3)) { currentTab = EditorTab.Camera;  selectionState = SelectionState.NotSelecting; }
 		}
 
 		UpdateCamera();
@@ -1531,7 +1534,7 @@ public static class DropletWindow {
 
 			if (hovered && Mouse.JustLeft) {
 				currentTab = (EditorTab) i;
-				selectionState = -1;
+				selectionState = SelectionState.NotSelecting;
 			}
 
 			tabPosition.x += tabWidth + 0.01f;
@@ -1824,7 +1827,7 @@ public static class DropletWindow {
 		data[index + 2] = b;
 	}
 
-	// NOTE - Shortcutdots don't seem to line up properly - this may be a result of cangles
+	// NOTE - Shortcut dots don't seem to line up properly - this may be a result of cangles
 	private static byte[] RenderCamera(RoomData.Camera camera) {
 		byte[] image = new byte[CameraTextureWidth * CameraTextureHeight * 3];
 

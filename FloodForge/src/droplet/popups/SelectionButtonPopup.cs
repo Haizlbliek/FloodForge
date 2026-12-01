@@ -26,7 +26,7 @@ public class SelectionButtonPopup : Popup {
 	}
 	
 	public override void Draw() {
-		if (DropletWindow.selectionState < 2) {
+		if (DropletWindow.selectionState < DropletWindow.SelectionState.DoneCreatingRectangle) {
 			this.Close();
 			return;
 		}
@@ -62,12 +62,12 @@ public class SelectionButtonPopup : Popup {
 			}
 		}
 		
-		if (DropletWindow.selectionState == 2) {
+		if (DropletWindow.selectionState == DropletWindow.SelectionState.DoneCreatingRectangle) {
 			this.copyButton = new UVRect(this.bounds.x0 + 0.07f, this.bounds.y0 + 0.01f, this.bounds.x0 + 0.12f, this.bounds.y1 - 0.01f).AtlasUV("Page");
 			UI.ButtonResponse copyResponse = UI.TextureButton(this.copyButton, new(){ disabled = !mouseInWindow });
 			if (mouseInWindow) {
 				if (copyResponse.clicked || Input.JustPressed(Keys.Copy)) {
-					DropletWindow.selectionModificationMode = 0;
+					DropletWindow.selectionModificationMode = DropletWindow.SelectionModificationMode.Copy;
 					DropletWindow.InitiateSelectionMove();
 				}
 				if (copyResponse.hovered) {
@@ -79,7 +79,7 @@ public class SelectionButtonPopup : Popup {
 			UI.ButtonResponse cutResponse = UI.TextureButton(this.cutButton, new(){ disabled = !mouseInWindow });
 			if (mouseInWindow) {
 				if (cutResponse.clicked || Input.JustPressed(Keys.Cut)) {
-					DropletWindow.selectionModificationMode = 1;
+					DropletWindow.selectionModificationMode = DropletWindow.SelectionModificationMode.Cut;
 					DropletWindow.InitiateSelectionMove();
 				}
 				if (cutResponse.hovered) {
@@ -87,7 +87,7 @@ public class SelectionButtonPopup : Popup {
 				}
 			}
 		}
-		else if (DropletWindow.selectionState == 3) {
+		else if (DropletWindow.selectionState == DropletWindow.SelectionState.InMoveMode) {
 			this.pasteButton = new UVRect(this.bounds.x0 + 0.07f, this.bounds.y0 + 0.01f, this.bounds.x0 + 0.12f, this.bounds.y1 - 0.01f).AtlasUV("ArrowDown");
 			UI.ButtonResponse pasteResponse = UI.TextureButton(this.pasteButton, new(){ disabled = !mouseInWindow });
 			if (mouseInWindow) {
@@ -127,7 +127,7 @@ public class SelectionButtonPopup : Popup {
 	}
 
 	public override void Close() {
-		DropletWindow.selectionState = -1;
+		DropletWindow.selectionState = DropletWindow.SelectionState.NotSelecting;
 		base.Close();
 	}
 }
