@@ -2107,7 +2107,7 @@ public static class WorldWindow {
 					PopupManager.Add(new AcronymPopup((acronym) => {
 							WorldWindow.Reset();
 							WorldWindow.importIncomplete = false;
-							WorldWindow.region.offscreenDen = new OffscreenRoom("offscreenden" + acronym.ToLowerInvariant(), "OffscreenDen" + acronym.ToUpperInvariant());
+							WorldWindow.region.offscreenDen = new OffscreenRoom("offscreenden" + acronym, "OffScreenDen_" + acronym);
 							WorldWindow.region.rooms.Add(WorldWindow.region.offscreenDen);
 							WorldWindow.region.acronym = acronym;
 						})
