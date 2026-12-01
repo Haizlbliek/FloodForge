@@ -159,7 +159,7 @@ public class EditReplaceRoomPopup : ModularPopup {
 				this.replaceRoomTimeline.timelines.Add(timeline);
 			else
 				this.replaceRoomTimeline.timelines.Remove(timeline);
-		}, true).SetButtons<TimelinePopup>("", "REPLACE", "").Translate(Mouse.Pos, false).Title("Specify ReplaceRoom Timeline"), true);
+		}, true).SetButtons("", "REPLACE", "").Translate(Mouse.Pos, false).Title("Specify ReplaceRoom Timeline"), true);
 	}
 
 	private void GenerateReplaceRoomName() {

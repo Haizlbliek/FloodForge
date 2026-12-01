@@ -52,7 +52,7 @@ public class CreateTimelineRoomPopup : ModularPopup {
 				this.newTimeline.timelines.Add(timeline);
 			else
 				this.newTimeline.timelines.Remove(timeline);
-		}, true).SetButtons<TimelinePopup>("", "EXCLUSIVE", "HIDE").Translate(Mouse.Pos, false).Title("Specify Timeline"));
+		}, true).SetButtons("", "EXCLUSIVE", "HIDE").Translate(Mouse.Pos, false).Title("Specify Timeline"));
 	}
 
 	private void GenerateNewName() {

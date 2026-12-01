@@ -56,7 +56,7 @@ public class ConditionalPopup : Popup {
 
 			Rect timelineButtonRect = new(leftBound, yValue - buttonHeight, this.bounds.CenterX - 0.01f, yValue);
 			if (UI.TextButton($"Edit Conditional", timelineButtonRect))
-				condition.conditionPopup = (ConditionPopup)PopupManager.Add(new ConditionPopup([.. condition.GetAffectedConditions()]).SetButtons<ConditionPopup>("", "EXCLUSIVE", "HIDE").Title("Editing timelines"));
+				condition.conditionPopup = (ConditionPopup)PopupManager.Add(new ConditionPopup([.. condition.GetAffectedConditions()]).SetButtons("", "EXCLUSIVE", "HIDE").Title("Editing timelines"));
 
 			Rect deleteButtonRect = new(this.bounds.CenterX + 0.01f, yValue - buttonHeight, rightBound, yValue);
 			if (UI.TextButton($"Delete Condition", deleteButtonRect))

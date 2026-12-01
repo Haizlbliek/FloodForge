@@ -1043,7 +1043,7 @@ public static class WorldWindow {
 				}
 			}
 			else if (HoveringReplaceRoom != null && HoveringReplaceRoom.lockState != RoomLockState.locked)
-				PopupManager.Add(new ConditionPopup(HoveringReplaceRoom.condition).Title($"Condition - {HoveringReplaceRoom.replacingRoom.name}"));
+				PopupManager.Add(new ConditionPopup(HoveringReplaceRoom.condition).SetButtons("", "ONLY", "").Title($"Condition - {HoveringReplaceRoom.replacingRoom.name}"));
 		}
 
 		if (Input.JustPressed(Keys.EditRoom)) {
