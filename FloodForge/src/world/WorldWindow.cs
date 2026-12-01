@@ -674,11 +674,13 @@ public static class WorldWindow {
 						if (draggable is MapDraggable mapDraggable) {
 							Vector2 DevPosDiff = (PositionType == RoomPosition.Dev || PositionType == RoomPosition.Both) ? mapDraggable.DevPosition.Rounded() - mapDraggable.DevPosition : Vector2.Zero;
 							Vector2 CanonPosDiff = (PositionType == RoomPosition.Canon || PositionType == RoomPosition.Both) ? mapDraggable.CanonPosition.Rounded() - mapDraggable.CanonPosition : Vector2.Zero;
-							draggableMoveChange.AddDraggable(mapDraggable, DevPosDiff, CanonPosDiff);
+							if (DevPosDiff != Vector2.Zero || CanonPosDiff != Vector2.Zero)
+								draggableMoveChange.AddDraggable(mapDraggable, DevPosDiff, CanonPosDiff);
 						}
 						else {
 							Vector2 diff = draggable.Position.Rounded() - draggable.Position;
-							draggableMoveChange.AddDraggable(draggable, diff, diff);
+							if (diff != Vector2.Zero)
+								draggableMoveChange.AddDraggable(draggable, diff, diff);
 						}
 					}
 					if (!draggableMoveChange.IsEmpty())
