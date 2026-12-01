@@ -9,7 +9,7 @@ public class FloodforgeConfigPopup : Popup {
 
 	public FloodforgeConfigPopup() {
 		this.popupTitle = "Floodforge Settings - assets/settings.cfg";
-		this.bounds = Rect.FromSize(new (-0.4f, -0.5f), new (0.8f, 1f));
+		this.bounds = Rect.FromSize(new(-0.4f, -0.5f), new(0.8f, 1f));
 	}
 
 	public override void Open() {
@@ -17,42 +17,42 @@ public class FloodforgeConfigPopup : Popup {
 	}
 
 	// ToAdd: Themes
-	private readonly SettingEditableReferrer<float, SliderFloatEditable> CameraPanSpeed = new (Settings.CameraPanSpeed, new (0, 1));
-	private readonly SettingEditableReferrer<float, SliderFloatEditable> CameraZoomSpeed = new (Settings.CameraZoomSpeed, new (0, 1));
-	private readonly SettingEditableReferrer<float, SliderFloatEditable> PopupScrollSpeed = new (Settings.PopupScrollSpeed, new (0, 1));
+	private readonly SettingEditableReferrer<float, SliderFloatEditable> CameraPanSpeed = new(Settings.CameraPanSpeed, new(0, 1));
+	private readonly SettingEditableReferrer<float, SliderFloatEditable> CameraZoomSpeed = new(Settings.CameraZoomSpeed, new(0, 1));
+	private readonly SettingEditableReferrer<float, SliderFloatEditable> PopupScrollSpeed = new(Settings.PopupScrollSpeed, new(0, 1));
 	// ToAdd: ConnectionType
 	// ToAdd: ConnectionPoint
-	private readonly SettingEditableReferrer<bool, BoolToggleEditable> OriginalControls = new (Settings.OriginalControls, new (Settings.OriginalControls.value));
-	private readonly SettingEditableReferrer<float, TextInputEditable> WorldIconScale = new (Settings.WorldIconScale, new (TextInputEditable.Type.SignedFloat, Settings.WorldIconScale.value.ToString()));
-	private readonly SettingEditableReferrer<string, TextInputEditable> DefaultFilePath = new (Settings.DefaultFilePath, new (TextInputEditable.Type.Text, Settings.DefaultFilePath.value));
-	private readonly SettingEditableReferrer<bool, BoolToggleEditable> KeepFilesystemPath = new (Settings.KeepFilesystemPath, new (Settings.KeepFilesystemPath));
-	private readonly SettingEditableReferrer<bool, BoolToggleEditable> WarnMissingImages = new (Settings.WarnMissingImages, new (Settings.WarnMissingImages));
-	private readonly SettingEditableReferrer<bool, BoolToggleEditable> HideTutorial = new (Settings.HideTutorial, new (Settings.HideTutorial));
-	private readonly SettingEditableReferrer<bool, BoolToggleEditable> HideTutorialOnLoadWorld = new (Settings.HideTutorialOnLoadWorld, new (Settings.HideTutorialOnLoadWorld));
-	private readonly SettingEditableReferrer<bool, BoolToggleEditable> UpdateRegionFiles = new (Settings.UpdateRegionFiles, new (Settings.UpdateRegionFiles));
+	private readonly SettingEditableReferrer<bool, BoolToggleEditable> OriginalControls = new(Settings.OriginalControls, new(Settings.OriginalControls.value));
+	private readonly SettingEditableReferrer<float, TextInputEditable> WorldIconScale = new(Settings.WorldIconScale, new(TextInputEditable.Type.SignedFloat, Settings.WorldIconScale.value.ToString()));
+	private readonly SettingEditableReferrer<string, TextInputEditable> DefaultFilePath = new(Settings.DefaultFilePath, new(TextInputEditable.Type.Text, Settings.DefaultFilePath.value));
+	private readonly SettingEditableReferrer<bool, BoolToggleEditable> KeepFilesystemPath = new(Settings.KeepFilesystemPath, new(Settings.KeepFilesystemPath));
+	private readonly SettingEditableReferrer<bool, BoolToggleEditable> WarnMissingImages = new(Settings.WarnMissingImages, new(Settings.WarnMissingImages));
+	private readonly SettingEditableReferrer<bool, BoolToggleEditable> HideTutorial = new(Settings.HideTutorial, new(Settings.HideTutorial));
+	private readonly SettingEditableReferrer<bool, BoolToggleEditable> HideTutorialOnLoadWorld = new(Settings.HideTutorialOnLoadWorld, new(Settings.HideTutorialOnLoadWorld));
+	private readonly SettingEditableReferrer<bool, BoolToggleEditable> UpdateRegionFiles = new(Settings.UpdateRegionFiles, new(Settings.UpdateRegionFiles));
 	// ToAdd: NoSubregionColor
-	private readonly SettingEditableReferrer<float, SliderFloatEditable> RoomTintStrength = new (Settings.RoomTintStrength, new (0, 1));
-	private readonly SettingEditableReferrer<bool, BoolToggleEditable> DropdownOnHover = new (Settings.DropdownOnHover, new (Settings.DropdownOnHover));
+	private readonly SettingEditableReferrer<float, SliderFloatEditable> RoomTintStrength = new(Settings.RoomTintStrength, new(0, 1));
+	private readonly SettingEditableReferrer<bool, BoolToggleEditable> DropdownOnHover = new(Settings.DropdownOnHover, new(Settings.DropdownOnHover));
 	// ToAdd: DisabledButtonsMode
 	// ToAdd: ForceExportCasing
 	// ToAdd: DropletGridVisibility
-	private readonly SettingEditableReferrer<bool, BoolToggleEditable> DropletKeepRelativePosition = new (Settings.DropletKeepRelativePosition, new (Settings.DropletKeepRelativePosition));
-	private readonly SettingEditableReferrer<float, SliderFloatEditable> ConnectionOpacity = new (Settings.ConnectionOpacity, new (0, 1));
-	private readonly SettingEditableReferrer<bool, BoolToggleEditable> DisableAprilFoolsUpdates = new (Settings.DisableAprilFoolsUpdates, new (Settings.DisableAprilFoolsUpdates.value));
-	private readonly SettingEditableReferrer<bool, BoolToggleEditable> DiscordRichPresence = new (Settings.DiscordRichPresence, new (Settings.DiscordRichPresence.value));
-	private readonly SettingEditableReferrer<bool, BoolToggleEditable> RoundedUI = new (Settings.RoundedUI, new (Settings.RoundedUI.value));
-	private readonly SettingEditableReferrer<bool, BoolToggleEditable> DisableUpdater = new (Settings.DisableUpdater, new (Settings.DisableUpdater.value));
-	private readonly SettingEditableReferrer<string, TextInputEditable> RainedPath = new (Settings.RainedPath, new (TextInputEditable.Type.Text, Settings.RainedPath.value));
-	private readonly SettingEditableReferrer<bool, BoolToggleEditable> ExportPsdFiles = new (Settings.ExportPsdFiles, new (Settings.ExportPsdFiles.value));
+	private readonly SettingEditableReferrer<bool, BoolToggleEditable> DropletKeepRelativePosition = new(Settings.DropletKeepRelativePosition, new(Settings.DropletKeepRelativePosition));
+	private readonly SettingEditableReferrer<float, SliderFloatEditable> ConnectionOpacity = new(Settings.ConnectionOpacity, new(0, 1));
+	private readonly SettingEditableReferrer<bool, BoolToggleEditable> DisableAprilFoolsUpdates = new(Settings.DisableAprilFoolsUpdates, new(Settings.DisableAprilFoolsUpdates.value));
+	private readonly SettingEditableReferrer<bool, BoolToggleEditable> DiscordRichPresence = new(Settings.DiscordRichPresence, new(Settings.DiscordRichPresence.value));
+	private readonly SettingEditableReferrer<bool, BoolToggleEditable> RoundedUI = new(Settings.RoundedUI, new(Settings.RoundedUI.value));
+	private readonly SettingEditableReferrer<bool, BoolToggleEditable> DisableUpdater = new(Settings.DisableUpdater, new(Settings.DisableUpdater.value));
+	private readonly SettingEditableReferrer<string, TextInputEditable> RainedPath = new(Settings.RainedPath, new(TextInputEditable.Type.Text, Settings.RainedPath.value));
+	private readonly SettingEditableReferrer<bool, BoolToggleEditable> ExportPsdFiles = new(Settings.ExportPsdFiles, new(Settings.ExportPsdFiles.value));
 	
 	// DEBUG
-	private readonly SettingEditableReferrer<bool, BoolToggleEditable> DEBUGVisibleOutputPadding = new (Settings.DEBUGVisibleOutputPadding, new (Settings.DEBUGVisibleOutputPadding.value));
-	private readonly SettingEditableReferrer<bool, BoolToggleEditable> DEBUGVisiblePopupVisuals = new (Settings.DEBUGVisiblePopupVisuals, new (Settings.DEBUGVisiblePopupVisuals.value));
-	private readonly SettingEditableReferrer<bool, BoolToggleEditable> DEBUGVisibleConnectionBounds = new (Settings.DEBUGVisibleConnectionBounds, new (Settings.DEBUGVisibleConnectionBounds.value));
-	private readonly SettingEditableReferrer<bool, BoolToggleEditable> DEBUGVisibleShortcutEntranceData = new (Settings.DEBUGVisibleShortcutEntranceData, new (Settings.DEBUGVisibleShortcutEntranceData.value));
-	private readonly SettingEditableReferrer<bool, BoolToggleEditable> DEBUGRoomWireframe = new (Settings.DEBUGRoomWireframe, new (Settings.DEBUGRoomWireframe.value));
-	private readonly SettingEditableReferrer<bool, BoolToggleEditable> DEBUGLogInvalidSlopes = new (Settings.DEBUGLogInvalidSlopes, new (Settings.DEBUGLogInvalidSlopes.value));
-	private readonly SettingEditableReferrer<bool, BoolToggleEditable> DEBUGVerboseExportLog = new (Settings.DEBUGVerboseExportLog, new (Settings.DEBUGVerboseExportLog.value));
+	private readonly SettingEditableReferrer<bool, BoolToggleEditable> DEBUGVisibleOutputPadding = new(Settings.DEBUGVisibleOutputPadding, new(Settings.DEBUGVisibleOutputPadding.value));
+	private readonly SettingEditableReferrer<bool, BoolToggleEditable> DEBUGVisiblePopupVisuals = new(Settings.DEBUGVisiblePopupVisuals, new(Settings.DEBUGVisiblePopupVisuals.value));
+	private readonly SettingEditableReferrer<bool, BoolToggleEditable> DEBUGVisibleConnectionBounds = new(Settings.DEBUGVisibleConnectionBounds, new(Settings.DEBUGVisibleConnectionBounds.value));
+	private readonly SettingEditableReferrer<bool, BoolToggleEditable> DEBUGVisibleShortcutEntranceData = new(Settings.DEBUGVisibleShortcutEntranceData, new(Settings.DEBUGVisibleShortcutEntranceData.value));
+	private readonly SettingEditableReferrer<bool, BoolToggleEditable> DEBUGRoomWireframe = new(Settings.DEBUGRoomWireframe, new(Settings.DEBUGRoomWireframe.value));
+	private readonly SettingEditableReferrer<bool, BoolToggleEditable> DEBUGLogInvalidSlopes = new(Settings.DEBUGLogInvalidSlopes, new(Settings.DEBUGLogInvalidSlopes.value));
+	private readonly SettingEditableReferrer<bool, BoolToggleEditable> DEBUGVerboseExportLog = new(Settings.DEBUGVerboseExportLog, new(Settings.DEBUGVerboseExportLog.value));
 	
 	// REVIEW - the cursor overrides behave weirdly for some reason
 	public override void Draw() {
@@ -72,12 +72,12 @@ public class FloodforgeConfigPopup : Popup {
 		float y = -0.06f + this.scroll;
 		float nameWidth = Math.Min(0.6f, this.bounds.Width * 0.65f);
 
-		Rect settingRect = new (this.bounds.x0 + nameWidth + 0.03f, this.bounds.y1 + y, this.bounds.x1 - 0.01f, this.bounds.y1 + y - 0.05f);
+		Rect settingRect = new(this.bounds.x0 + nameWidth + 0.03f, this.bounds.y1 + y, this.bounds.x1 - 0.01f, this.bounds.y1 + y - 0.05f);
 		Rect squareRect;
 		void GotoNextSetting() {
 			y -= 0.07f;
-			settingRect = new (this.bounds.x0 + nameWidth + 0.03f, this.bounds.y1 + y, this.bounds.x1 - 0.01f, this.bounds.y1 + y - 0.05f);
-			squareRect = new (settingRect.x0, settingRect.y0, settingRect.x0 + 0.05f, settingRect.y1);
+			settingRect = new(this.bounds.x0 + nameWidth + 0.03f, this.bounds.y1 + y, this.bounds.x1 - 0.01f, this.bounds.y1 + y - 0.05f);
+			squareRect = new(settingRect.x0, settingRect.y0, settingRect.x0 + 0.05f, settingRect.y1);
 			Immediate.Color(Color.White);
 		}
 
