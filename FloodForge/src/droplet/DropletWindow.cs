@@ -83,6 +83,8 @@ public static class DropletWindow {
 	private static Vector2 cameraPanStart;
 	private static Vector2 targetCameraPan;
 
+	private static Change? lastSavedChange;
+
 	private static string hoverText = "";
 
 	private static int trashCanState = 0;
@@ -1621,6 +1623,7 @@ public static class DropletWindow {
 		Room.visuals.terrainNeedsRefresh = true;
 		Room.visuals.waterNeedsRefresh = true;
 		Room.visuals.Refresh();
+		lastSavedChange = dropletHistory.Last;
 	}
 
 	public static void ExportGeometry() { // REVIEW - move this into Room class? Alternatively, move geometry file loading & exporting into a Utils class?
@@ -2276,7 +2279,7 @@ public static class DropletWindow {
 				]),
 
 				new Button("Exit Droplet", b =>{
-					if (DropletWindow.dropletHistory.HasUndos)
+					if (dropletHistory.HasUndos && dropletHistory.Last != lastSavedChange)
 						PopupManager.Add(new ConfirmPopup("Exit Droplet?\nUnsaved changes will be lost").Okay(ExitDroplet));
 					else
 						ExitDroplet();
