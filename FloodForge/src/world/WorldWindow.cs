@@ -2004,12 +2004,9 @@ public static class WorldWindow {
 	public class WorldMenuItems : MenuItems {
 		private static event Action<Timeline>? UpdateVisibleTimeline;
 		private static void ExportButton() {
-			WorldExporter.ExportFinished = false;
-
 			if (!Settings.UpdateRegionFiles) {
-				if (!Directory.Exists("worlds")) {
+				if (!Directory.Exists("worlds"))
 					Directory.CreateDirectory("worlds");
-				}
 				WorldWindow.region.exportFolderPath = PathUtil.FindOrAssumeDirectory("worlds", WorldWindow.region.acronym);
 				WorldWindow.region.exportRoomsPath = PathUtil.FindOrAssumeDirectory("worlds", $"{WorldWindow.region.acronym}-rooms");
 				Logger.Info($"Special exporting to directory: {WorldWindow.region.exportFolderPath}");
@@ -2051,6 +2048,7 @@ public static class WorldWindow {
 		}
 
 		public static void ExportMap() {
+			WorldExporter.ExportFinished = false;
 			bool regionNameChanged = WorldWindow.region.OldAcronym != WorldWindow.region.acronym;
 			if (regionNameChanged) {
 				string exportFolderParent = PathUtil.Parent(WorldWindow.region.exportFolderPath);
