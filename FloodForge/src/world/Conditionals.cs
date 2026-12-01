@@ -81,8 +81,8 @@ public class Conditional {
 }
 
 public class Condition {
-	public PreProcessors preProcessors;
-	public Timeline timeline;
+	public virtual PreProcessors preProcessors { get; set; }
+	public virtual Timeline timeline { get; set; }
 	public ConditionPopup? conditionPopup;
 
 	public Condition(PreProcessors preProcessors, Timeline timeline) {
@@ -91,6 +91,8 @@ public class Condition {
 	}
 
 	public override string ToString() => (this.preProcessors.items.Count != 0 ? $"{this.preProcessors}" : "") + this.timeline;
+
+	public bool Matches(Condition compare) => compare.preProcessors.Match(this.preProcessors) && compare.timeline.Match(this.timeline);
 }
 
 public class PreProcessors {
@@ -265,4 +267,51 @@ public enum TimelineType {
 	All,
 	Only,
 	Except
+}
+
+public static class VirtualConditions {
+	public class VirtualConditional : Conditional {
+		public static VirtualConditional CreateFromMatch(params Conditional[] conditionals) {
+			VirtualConditional virtualConditional = new();
+			for (int i = 0; i < conditionals.Length; i++) {
+				Conditional conditional = conditionals[i];
+				if (i == 0) {
+					conditional.conditions.ForEach(c => virtualConditional.conditions.Add(new VirtualCondition([new(conditional, c)], new([.. c.preProcessors.items]), new(c.timeline))));
+					continue;
+				}
+				for (int j = 0; j < virtualConditional.conditions.Count;) {
+					bool success = false;
+					foreach (Condition condition in conditional.conditions) {
+						if (condition.Matches(virtualConditional.conditions[j])) {
+							success = true;
+							(virtualConditional.conditions[j] as VirtualCondition)!.references.Add(new(conditional, condition));
+						}
+					}
+					if (!success) {
+						virtualConditional.conditions.RemoveAt(j);
+						continue;
+					}
+					j++;
+				}
+			}
+			return virtualConditional;
+		}
+	}
+
+	public class VirtualCondition(List<ReferencedCondition> references, PreProcessors preProcessors, Timeline timeline) : Condition(preProcessors, timeline) {
+		public List<ReferencedCondition> references = references;
+		
+		public IEnumerable<Condition> GetAffectedConditions() {
+			List<Condition> result = [this];
+			this.references.ForEach(result.Add);
+			return result;
+		}
+	}
+
+	public class ReferencedCondition(Conditional parent, Condition condition) : Condition(condition.preProcessors, condition.timeline) {
+		public override PreProcessors preProcessors { get => this.condition.preProcessors; set => this.condition.preProcessors = value; }
+		public override Timeline timeline { get => this.condition.timeline; set => this.condition.timeline = value; }
+		public Conditional parent = parent;
+		public Condition condition = condition;
+	}
 }

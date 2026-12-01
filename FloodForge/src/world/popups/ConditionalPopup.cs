@@ -1,20 +1,23 @@
 using FloodForge.History;
 using FloodForge.Popups;
+using static FloodForge.World.VirtualConditions;
 
 namespace FloodForge.World;
 
 public class ConditionalPopup : Popup {
-	public Conditional relevantConditional; // TODO - allow this to add multiple conditionals
+	public VirtualConditional virtualConditional;
+	public Conditional[] conditionals;
 
 	protected float scroll;
 	protected float targetScroll;
 	protected float maxScroll;
 
-	public ConditionalPopup(Conditional conditional) {
+	public ConditionalPopup(params Conditional[] conditionals) {
 		this.bounds = new Rect(-0.4f, -0.4f, 0.4f, 0.4f);
 		Main.Scroll += this.Scroll;
-		this.relevantConditional = conditional;
-		this.relevantConditional.conditionalPopup = this;
+		this.conditionals = conditionals;
+		this.virtualConditional = VirtualConditional.CreateFromMatch(conditionals);
+		this.virtualConditional.conditionalPopup = this;
 	}
 
 	public override void Draw() {
@@ -30,15 +33,15 @@ public class ConditionalPopup : Popup {
 		float upperBound = this.bounds.y1 - 0.06f;
 
 		Program.gl.Enable(EnableCap.ScissorTest);
-		UI.ScissorRect(this.bounds.x0 + 0.01f, this.bounds.y0 + 0.01f, this.bounds.x1 - 0.01f, this.bounds.y1 - 0.06f);
+		UI.ScissorRect(this.bounds.x0 + 0.01f, this.bounds.y0 + 0.01f, this.bounds.x1 - 0.01f, this.bounds.y1 - 0.055f);
 
 		float yValue = upperBound + this.scroll;
 		float buttonHeight = 0.05f;
 		float buttonStride = buttonHeight + 0.01f;
 
 		(int, int)? swapIndices = null;
-		for (int i = 0; i < this.relevantConditional.conditions.Count; i++) {
-			Condition condition = this.relevantConditional.conditions[i];
+		for (int i = 0; i < this.virtualConditional.conditions.Count; i++) {
+			VirtualCondition condition = (this.virtualConditional.conditions[i] as VirtualCondition)!;
 			Immediate.Color(Themes.Text);
 			UI.font.Write($"{(condition.preProcessors.items.Count != 0 ? $"{condition.preProcessors} " : "")}{condition.timeline}", this.bounds.CenterX, yValue - buttonHeight * 0.5f, 0.03f, Font.Align.MiddleCenter);
 
@@ -46,14 +49,14 @@ public class ConditionalPopup : Popup {
 			if (UI.TextureButton(upButton.AtlasUV("ChevronUp"), new UI.TextureButtonMods() { disabled = i == 0 }))
 				swapIndices = (i, i-1);
 			UVRect downButton = new(rightBound - buttonHeight, yValue - buttonHeight, rightBound, yValue);
-			if (UI.TextureButton(downButton.AtlasUV("ChevronDown"), new UI.TextureButtonMods() { disabled = i == this.relevantConditional.conditions.Count - 1 }))
+			if (UI.TextureButton(downButton.AtlasUV("ChevronDown"), new UI.TextureButtonMods() { disabled = i == this.virtualConditional.conditions.Count - 1 }))
 				swapIndices = (i, i+1);
 
 			yValue -= buttonStride;
 
 			Rect timelineButtonRect = new(leftBound, yValue - buttonHeight, this.bounds.CenterX - 0.01f, yValue);
 			if (UI.TextButton($"Edit Conditional", timelineButtonRect))
-				condition.conditionPopup = (ConditionPopup)PopupManager.Add(new ConditionPopup(condition).SetButtons<ConditionPopup>("", "EXCLUSIVE", "HIDE").Title("Editing timelines"));
+				condition.conditionPopup = (ConditionPopup)PopupManager.Add(new ConditionPopup([.. condition.GetAffectedConditions()]).SetButtons<ConditionPopup>("", "EXCLUSIVE", "HIDE").Title("Editing timelines"));
 
 			Rect deleteButtonRect = new(this.bounds.CenterX + 0.01f, yValue - buttonHeight, rightBound, yValue);
 			if (UI.TextButton($"Delete Condition", deleteButtonRect))
@@ -68,26 +71,65 @@ public class ConditionalPopup : Popup {
 		}
 
 		if (swapIndices != null)
-			WorldWindow.worldHistory.Apply(new ListSwapChange<Condition>(this.relevantConditional.conditions, swapIndices.Value.Item1, swapIndices.Value.Item2));
+			this.SwapConditions(swapIndices.Value.Item1, swapIndices.Value.Item2);
 
 		yValue -= 0.01f;
 
 		Rect addNewButtonRect = new(leftBound, yValue - buttonHeight, rightBound, yValue);
-		if (UI.TextButton("Add New Condition", addNewButtonRect)) {
-			ConditionChange conditionChange = new(this.relevantConditional, true);
-			conditionChange.AddCondition(new Condition(new(), Timeline.All));
-			WorldWindow.worldHistory.Apply(conditionChange);
-		}
+		if (UI.TextButton("Add New Condition", addNewButtonRect))
+			this.AddCondition();
 
 		this.maxScroll = -(yValue - 0.09f - this.scroll);
 
 		Program.gl.Disable(EnableCap.ScissorTest);
 	}
 
-	protected void DeleteCondition(Condition conditionToDelete) {
-		ConditionChange conditionChange = new(this.relevantConditional, false);
-		conditionChange.AddCondition(conditionToDelete);
-		WorldWindow.worldHistory.Apply(conditionChange);
+	protected void DeleteCondition(VirtualCondition conditionToDelete) {
+		ConditionChange virtualChange = new(this.virtualConditional, false);
+		virtualChange.AddCondition(conditionToDelete);
+		List<ConditionChange> changes = [ virtualChange ];
+		foreach (ReferencedCondition referencedCondition in conditionToDelete.references) {
+			ConditionChange referenceChange = new(referencedCondition.parent, false);
+			referenceChange.AddCondition(referencedCondition.condition);
+			changes.Add(referenceChange);
+		}
+		WorldWindow.worldHistory.Apply(new MassChange(changes));
+	}
+
+	protected void AddCondition() {
+		List<ConditionChange> changes = [];
+		List<ReferencedCondition> references = [];
+		foreach (Conditional parent in this.conditionals) {
+			ConditionChange referenceChange = new(parent, true);
+			Condition newCondition = new(new(), Timeline.All);
+			referenceChange.AddCondition(newCondition);
+			changes.Add(referenceChange);
+			references.Add(new(parent, newCondition));
+		}
+		ConditionChange virtualChange = new(this.virtualConditional, true);
+		virtualChange.AddCondition(new VirtualCondition(references, new(), Timeline.All));
+		changes.Add(virtualChange);
+		WorldWindow.worldHistory.Apply(new MassChange(changes));
+	}
+
+	protected void SwapConditions(int virtualIndexA, int virtualIndexB) {
+		List<Change> changes = [new ListSwapChange<Condition>(this.virtualConditional.conditions, virtualIndexA, virtualIndexB)];
+		Condition matchA = this.virtualConditional.conditions[virtualIndexA];
+		Condition matchB = this.virtualConditional.conditions[virtualIndexB];
+		bool direction = virtualIndexA < virtualIndexB;
+		foreach (Conditional conditional in this.conditionals) {
+			int trueIndexA = 0;
+			for (; trueIndexA < conditional.conditions.Count; trueIndexA++)
+				if (conditional.conditions[trueIndexA].Matches(matchA))
+					break;
+			int trueIndexB = 0;
+			for (; trueIndexB < conditional.conditions.Count; trueIndexB++)
+				if (conditional.conditions[trueIndexB].Matches(matchB))
+					break;
+			if (direction == trueIndexA < trueIndexB)
+				changes.Add(new ListSwapChange<Condition>(conditional.conditions, trueIndexA, trueIndexB));
+		}
+		WorldWindow.worldHistory.Apply(new MassChange(changes));
 	}
 
 	protected void Scroll(float x, float y) {
@@ -99,8 +141,8 @@ public class ConditionalPopup : Popup {
 
 	public override void Close() {
 		Main.Scroll -= this.Scroll;
-		if (this.relevantConditional.conditionalPopup == this)
-			this.relevantConditional.conditionalPopup = null;
+		Program.gl.Disable(EnableCap.ScissorTest);
+		this.virtualConditional.conditionalPopup = null;
 		base.Close();
 	}
 
