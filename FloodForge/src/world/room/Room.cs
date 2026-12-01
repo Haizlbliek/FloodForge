@@ -1703,6 +1703,18 @@ public class Room : MapDraggable {
 			outlineColor = Color.Lerp(outlineColor, Themes.TextWarn, 0.4f);
 		Immediate.Color(outlineColor);
 		UI.StrokeRect(renderedPosition.x, renderedPosition.y, renderedPosition.x + this.width, renderedPosition.y - this.height);
+
+		this.DrawName(renderedPosition);
+	}
+
+	public void DrawName(Vector2 renderedPosition) {
+		if (WorldWindow.VisibleRoomNames) {
+			Vector2 size = UI.font.Measure(this.name, 2f);
+			Immediate.Color(Themes.RoomSolid);
+			UI.FillRect(renderedPosition.x, renderedPosition.y, renderedPosition.x + size.x + 0.4f, renderedPosition.y + size.y + 0.2f);
+			Immediate.Color(Themes.RoomAir);
+			UI.font.Write(this.name, renderedPosition.x + 0.2f, renderedPosition.y + 0.2f, 2f, Font.Align.BottomLeft);
+		}
 	}
 
 	public virtual void PostDraw(WorldWindow.RoomPosition positionType) {

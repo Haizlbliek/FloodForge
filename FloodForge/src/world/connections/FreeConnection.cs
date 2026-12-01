@@ -69,6 +69,6 @@ public class FreeConnection : ConnectionVisual {
 			this.createLoop = createLoop;
 			this.recalculateBezier = true;
 		}
-		base.Draw();		
+		base.Draw();
 	}
 }

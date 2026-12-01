@@ -117,6 +117,8 @@ public class ReplaceRoom : MapDraggable {
 		}
 
 		Program.gl.Disable(EnableCap.Blend);
+
+		this.replacingRoom.DrawName(renderedPosition);
 	}
 
 	public void DrawReplaceRoomShortcuts(Vector2 renderedPosition) {

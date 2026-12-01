@@ -24,6 +24,7 @@ public static class WorldWindow {
 	public static bool VisibleTagIcons { get; private set; } = true;
 	public static bool VisibleNodeIndices { get; private set; } = false;
 	public static bool VisibleReplaceRooms { get; private set; } = true;
+	public static bool VisibleRoomNames { get; private set; } = true;
 	public static RoomPosition PositionType { get; private set; } = RoomPosition.Canon;
 	public static RoomColors ColorType { get; private set; } = RoomColors.None;
 	public static readonly bool[] VisibleLayers = [true, true, true];
@@ -2289,6 +2290,11 @@ public static class WorldWindow {
 					new Button("ReplaceRooms: Shown", button => {
 						VisibleReplaceRooms = !VisibleReplaceRooms;
 						button.Text = VisibleReplaceRooms ? "ReplaceRooms: Shown" : "ReplaceRooms: Hidden";
+					}, button => { return WorldWindow.ValidRegionLoaded; }) { preventClose = true },
+
+					new Button("Room names: Shown", button => {
+						VisibleRoomNames = !VisibleRoomNames;
+						button.Text = VisibleRoomNames ? "Room names: Shown" : "Room names: Hidden";
 					}, button => { return WorldWindow.ValidRegionLoaded; }) { preventClose = true },
 
 					new Button("Canon", button => {
