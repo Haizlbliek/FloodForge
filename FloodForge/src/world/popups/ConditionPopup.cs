@@ -55,7 +55,7 @@ public class ConditionPopup : TimelinePopup {
 		if (UI.TextButton($"Edit Condition", editPreProcessorsRect)) {
 			List<PreProcessors> preProcessors = [];
 			this.conditions.ForEach(i => preProcessors.Add(i.preProcessors));
-			PopupManager.Add(new PreProcessorPopup([.. preProcessors])).Title("Editing preProcessors");
+			PopupManager.Add(new PreProcessorPopup([.. preProcessors])).Title("Editing preProcessors").Translate(Mouse.Pos);
 		}
 	}
 }
