@@ -85,7 +85,8 @@ public static class WorldWindow {
 	public static List<ReplaceRoom> replaceRooms = [];
 	public static List<Room> replaceReferenceRooms = [];
 
-	private static bool roomSnap;
+	private static bool SnapToGrid = true;
+	private static bool doGridSnap;
 	public static bool placingRoom = false;
 	public static RoomPlacementVisualiser roomPlacementVisualiser = new RoomPlacementVisualiser();
 
@@ -666,7 +667,7 @@ public static class WorldWindow {
 			if (selectingState == SelectingState.PendingDrag && (draggablePossibleSelect != null || connectionPossibleSelect != null)) {
 				HandleSelectionLogic(draggablePossibleSelect, true); // change the selectedRooms list depending on shift/ctrl
 				HandleSelectionLogic(connectionPossibleSelect);
-				if (roomSnap) {
+				if (doGridSnap) {
 					MoveChange draggableMoveChange = new MoveChange();
 					foreach (WorldDraggable draggable in selectedDraggables) {
 						if (!draggable.Draggable)
@@ -768,14 +769,14 @@ public static class WorldWindow {
 
 		MoveChange change = new MoveChange(); // create new change
 		Vector2 offset = worldMouse - (Vector2) holdingStart; // get movement
-		if (roomSnap)
+		if (doGridSnap)
 			offset.Round();
 
 		foreach (WorldDraggable draggable in selectedDraggables) {
 			if (!draggable.Draggable)
 				continue;
 			Vector2 newPos = draggable.Position;
-			if (roomSnap)
+			if (doGridSnap)
 				newPos.Round();
 			newPos += offset; // find the new pos based on the old pos
 
@@ -1107,7 +1108,7 @@ public static class WorldWindow {
 				worldHistory.Redo();
 			}
 
-			roomSnap = !Input.Pressed(Keys.DisableSnap);
+			doGridSnap = SnapToGrid ^ Input.Pressed(Keys.ModifySnap);
 			
 			UpdateHoveredExits();
 
@@ -2238,6 +2239,11 @@ public static class WorldWindow {
 							return WorldWindow.ValidRegionLoaded;
 						}
 					),
+
+					new Button("Grid Snap: Enabled", button => {
+						SnapToGrid = !SnapToGrid;
+						button.Text = SnapToGrid ? "Grid Snap: Enabled" : "Grid Snap: Disabled";
+					}, button => { return WorldWindow.ValidRegionLoaded; }) { preventClose = true },
 
 					new Button("Axis Lines: Shown", button => {
 						VisibleAxisLines = !VisibleAxisLines;

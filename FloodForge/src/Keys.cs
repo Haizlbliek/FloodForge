@@ -9,7 +9,7 @@ public readonly struct Keys {
 	public static Keys Copy = Of(Key.C, KeyModifiers.Control);
 	public static Keys Cut = Of(Key.X, KeyModifiers.Control);
 	public static Keys Paste = Of(Key.V, KeyModifiers.Control);
-	public static Keys DisableSnap = Of(KeyModifiers.Alt);
+	public static Keys ModifySnap = Of(KeyModifiers.Control);
 
 	public static Keys Accept = Of(Key.Enter);
 	public static Keys Cancel = Of(Key.Escape);
