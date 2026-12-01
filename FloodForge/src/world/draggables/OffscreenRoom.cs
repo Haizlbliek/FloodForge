@@ -3,6 +3,10 @@ namespace FloodForge.World;
 public class OffscreenRoom : Room {
 	public OffscreenRoom(string path, string name) : base(path, name) {
 	}
+	
+	protected override bool IsVisible() {
+		return base.IsVisible() && WorldWindow.VisibleCreatures;
+	}
 
 	public Den GetDen() {
 		if (this.dens.Count == 0) {
