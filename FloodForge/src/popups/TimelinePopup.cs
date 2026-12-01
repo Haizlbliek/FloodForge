@@ -36,6 +36,8 @@ public class TimelinePopup : Popup {
 		return (T) this;
 	}
 
+	public TimelinePopup SetButtons(string All = "ALL", string Only = "ONLY", string Except = "EXCEPT") => this.SetButtons<TimelinePopup>(All, Only, Except);
+
 	protected void DrawButton(Rect rect, string text, TimelineType type) {
 		if (UI.TextButton(text, rect, new UI.TextButtonMods { selected = this.timeline.timelineType == type })) {
 			this.onTimelineTypeChangeCallback.Invoke(type);
