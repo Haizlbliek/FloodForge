@@ -7,7 +7,7 @@ public static class Settings {
 	/// <summary>
 	/// The config number that the current version of FloodForge expects. To avoid FloodForge upgrading the settings.cfg file on a fresh build, update the repository's settings.cfg 'configVersion' value.
 	/// </summary>
-	private const int programConfigVersion = 1;
+	private const int programConfigVersion = 2;
 	private const string settingsPath = "assets/settings.cfg";
 
 	public static Dictionary<string, Setting> settings = [];
@@ -25,6 +25,7 @@ public static class Settings {
 	public static Setting<bool> HideTutorial = Setting.Of("HideTutorial", false);
 	public static Setting<bool> HideTutorialOnLoadWorld = Setting.Of("HideTutorialOnLoadWorld", false);
 	public static Setting<bool> UpdateRegionFiles = Setting.Of("UpdateRegionFiles", true);
+	public static Setting<bool> UpdateRoomImagesOnExport = Setting.Of("UpdateRoomImagesOnExport", true);
 	public static Setting<bool> MergeSimilarConditionsOnExport = Setting.Of("MergeSimilarConditionsOnExport", true);
 	public static Setting<Color> NoSubregionColor = Setting.Of("NoSubregionColor", Color.White);
 	public static Setting<float> RoomTintStrength = Setting.Of("RoomTintStrength", 0.5f);
@@ -129,18 +130,17 @@ public static class Settings {
 		//	}
 		//Granted, this system may change. For example, it's harder to update the description that accompanies a setting in the case where the patcher wasn't used to update.
 
-		if (upgradeFromVersion < 1) {
-			int updateWorldFilesIndex = settingsFile.FindIndex(s => s.StartsWith("UpdateWorldFiles"));
-			if (updateWorldFilesIndex != -1) {
-				string value = settingsFile[updateWorldFilesIndex].Split('=')[^1];
+		if (upgradeFromVersion < 1)
+			UpgradeSetting(ref settingsFile, "UpdateWorldFiles", "UpdateRegionFiles", 2, [
+				"# If true, exporting will modify the existing files that exist the region's folder (`world_xx.txt`, `map_xx.txt/png`, etc.)",
+				"# If false, exported regions are stored in `FloodForge/worlds` and need to be manually copied into their respective directories"
+			]);
 
-				if (settingsFile[updateWorldFilesIndex - 1].StartsWith("# ") && settingsFile[updateWorldFilesIndex - 2].StartsWith("# ")) {
-					settingsFile[updateWorldFilesIndex - 2] = "# If true, exporting will modify the existing files that exist the region's folder (`world_xx.txt`, `map_xx.txt/png`, etc.)";
-					settingsFile[updateWorldFilesIndex - 1] = "# If false, exported regions are stored in `FloodForge/worlds` and need to be manually copied into their respective directories";
-				}
-				settingsFile[updateWorldFilesIndex] = $"UpdateRegionFiles={value}";
-			}
-		}
+		if (upgradeFromVersion < 2)
+			UpgradeSetting(ref settingsFile, "UpdateRoomImagesOnRender", "UpdateRoomImagesOnExport", 2, [
+				"# If true, exporting the map will cause any rendered or mass-rendered rooms to overwrite their existing images.",
+				"# If false, rendered rooms are immediately stored in `FloodForge/renderOutput` and need to be manually copied into their relevant directory"
+			]);
 
 		if (success) {
 			try {
@@ -166,6 +166,30 @@ public static class Settings {
 		}
 		else {
 			Logger.Error($"Modifications failed: {message}");
+		}
+	}
+
+	private static void UpgradeSetting(ref List<string> settingsFile, string oldName, string newName, int oldCommentsCount, string[] comments) {
+		int settingIndex = settingsFile.FindIndex(s => s.StartsWith(oldName));
+		if (settingIndex != -1) {
+			string value = settingsFile[settingIndex].Split('=')[^1];
+			settingsFile[settingIndex] = $"{newName}={value}";
+			int commentsFound = 0;
+			for (int i = settingIndex - 1; i >= 0; i--) {
+				if (settingsFile[i].StartsWith("# "))
+					commentsFound++;
+				else
+					break;
+			}
+			if (commentsFound == oldCommentsCount) {
+				for (; commentsFound > 0; commentsFound--)
+					settingsFile.RemoveAt(settingIndex - oldCommentsCount + commentsFound - 1);
+				int commentIndex = 0;
+				for (int i = settingIndex - oldCommentsCount; i < settingIndex - oldCommentsCount + comments.Length; i++) {
+					settingsFile.Insert(i, comments[commentIndex]);
+					commentIndex++;
+				}
+			}
 		}
 	}
 
