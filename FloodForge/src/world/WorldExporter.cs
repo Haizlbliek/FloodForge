@@ -617,17 +617,16 @@ public static class WorldExporter {
 				specifiedChanges.Add(new(change, new(TimelineType.Only, [worldTimeline]), change.preProcessors));
 			}
 		}
-		bool mergeSimilarChanges = false;
 
 		ExportLog("");
-		ExportLog("Merging similar changes"); // Review - make this optional?
-		if (!mergeSimilarChanges) {
-			ExportLog("    mergeSimilarChanges set to false, adding unmerged changes");
-		}
+		if (!Settings.MergeSimilarConditionsOnExport)
+			ExportLog("MergeSimilarConditionsOnExport set to false, adding unmerged changes");
+		else
+			ExportLog("Merging similar connection changes");
 		List<SpecifiedChange> mergedSpecifiedChanges = [];
 		for (int changeID = 0; changeID < specifiedChanges.Count; changeID++) {
 			SpecifiedChange changeToMerge = specifiedChanges[changeID];
-			if (mergeSimilarChanges) {
+			if (Settings.MergeSimilarConditionsOnExport) {
 				ExportLog($"    looking at ID {changeID}: {changeToMerge}");
 				for (int otherID = changeID + 1; otherID < specifiedChanges.Count;) {
 					SpecifiedChange otherChange = specifiedChanges[otherID];
