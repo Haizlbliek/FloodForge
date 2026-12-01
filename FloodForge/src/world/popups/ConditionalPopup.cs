@@ -6,6 +6,7 @@ namespace FloodForge.World;
 
 public class ConditionalPopup : Popup {
 	public VirtualConditional virtualConditional;
+	private string[][] warnings = [];
 	public Conditional[] conditionals;
 
 	protected float scroll;
@@ -39,17 +40,55 @@ public class ConditionalPopup : Popup {
 		float buttonHeight = 0.05f;
 		float buttonStride = buttonHeight + 0.01f;
 
+		this.warnings = new string[this.virtualConditional.conditions.Count][];
+		{
+			List<string> encounteredTimelines = [];
+			TimelineType foundTimelineType = TimelineType.All;
+			for (int i = 0; i < this.virtualConditional.conditions.Count; i++) {
+				List<string> items = [];
+				Condition condition = this.virtualConditional.conditions[i];
+				if (condition.timeline.timelineType == TimelineType.All)
+					items.Add($"Timeline type 'All' is invalid for conditional rooms/connections");
+				else if (foundTimelineType == TimelineType.All)
+					foundTimelineType = condition.timeline.timelineType;
+				else if (condition.timeline.timelineType != foundTimelineType)
+					items.Add($"Timeline type '{condition.timeline.timelineType}' conflicts with preceding condition{(i > 1 ? "s" : "")}");
+				List<string> duplicates = [];
+				foreach (string timeline in condition.timeline.timelines) {
+					if (encounteredTimelines.Contains(timeline))
+						duplicates.Add($"'{timeline}'");
+					else
+						encounteredTimelines.Add(timeline);
+				}
+				if (duplicates.Count != 0) {
+					bool plural = duplicates.Count > 1;
+					if (plural) {
+						duplicates[^2] = $"{duplicates[^2]} and {duplicates[^1]}";
+						duplicates.RemoveAt(duplicates.Count - 1);
+					}
+					items.Add($"Timeline{(plural ? "s" : "")} {string.Join(", ", duplicates)} already exist{(plural ? "" : "s")} in preceding condition{(i > 1 ? "s" : "")}");
+				}
+				this.warnings[i] = [.. items];
+			}
+		}
+
+		string[] hoverText = [];
+
 		(int, int)? swapIndices = null;
 		for (int i = 0; i < this.virtualConditional.conditions.Count; i++) {
 			VirtualCondition condition = (this.virtualConditional.conditions[i] as VirtualCondition)!;
+			float textSpace = rightBound - leftBound - (this.warnings[i].Length != 0 ? buttonHeight * 3 + 0.03f : buttonHeight * 2 + 0.02f);
 			Immediate.Color(Themes.Text);
-			UI.font.Write($"{(condition.preProcessors.items.Count != 0 ? $"{condition.preProcessors} " : "")}{condition.timeline}", this.bounds.CenterX, yValue - buttonHeight * 0.5f, 0.03f, Font.Align.MiddleCenter);
+			UI.font.Write($"{(condition.preProcessors.items.Count != 0 ? $"{condition.preProcessors} " : "")}{condition.timeline}", leftBound + textSpace * 0.5f, yValue - buttonHeight * 0.5f, 0.03f, Font.Align.MiddleCenter);
 
-			UVRect upButton = new(rightBound - buttonHeight * 2 - 0.01f, yValue - buttonHeight, rightBound - buttonHeight - 0.01f, yValue);
-			if (UI.TextureButton(upButton.AtlasUV("ChevronUp"), new UI.TextureButtonMods() { disabled = i == 0 }))
+			UVRect warnRect = new UVRect(rightBound - buttonHeight * 3 - 0.02f, yValue - buttonHeight, rightBound - buttonHeight * 2 - 0.02f, yValue).AtlasUV("ExclamationMark");
+			if (this.warnings[i].Length != 0 && UI.TextureButton(warnRect, new UI.TextureButtonMods(textureColor: Themes.TextWarn)).hovered)
+				hoverText = this.warnings[i];
+			UVRect upButton = new UVRect(rightBound - buttonHeight * 2 - 0.01f, yValue - buttonHeight, rightBound - buttonHeight - 0.01f, yValue).AtlasUV("ChevronUp");
+			if (UI.TextureButton(upButton, new UI.TextureButtonMods() { disabled = i == 0 }))
 				swapIndices = (i, i-1);
-			UVRect downButton = new(rightBound - buttonHeight, yValue - buttonHeight, rightBound, yValue);
-			if (UI.TextureButton(downButton.AtlasUV("ChevronDown"), new UI.TextureButtonMods() { disabled = i == this.virtualConditional.conditions.Count - 1 }))
+			UVRect downButton = new UVRect(rightBound - buttonHeight, yValue - buttonHeight, rightBound, yValue).AtlasUV("ChevronDown");
+			if (UI.TextureButton(downButton, new UI.TextureButtonMods() { disabled = i == this.virtualConditional.conditions.Count - 1 }))
 				swapIndices = (i, i+1);
 
 			yValue -= buttonStride;
@@ -82,6 +121,30 @@ public class ConditionalPopup : Popup {
 		this.maxScroll = -(yValue - 0.09f - this.scroll);
 
 		Program.gl.Disable(EnableCap.ScissorTest);
+
+		if (hoverText.Length != 0) {
+			float maxWidth = 0f;
+			float totalHeight = 0f;
+			foreach (string item in hoverText) {
+				Vector2 measure = UI.font.Measure(item, 0.03f);
+				totalHeight += (totalHeight == 0 ? 0.00f : 0.01f) + measure.y + 0.02f;
+				maxWidth = Math.Max(maxWidth, measure.x);
+			}
+
+			Rect hoverRect = Rect.FromSize(Mouse.X, Mouse.Y, maxWidth + 0.02f, totalHeight);
+			if (hoverRect.x1 > Main.screenBounds.x)
+				hoverRect += new Vector2(Main.screenBounds.x - hoverRect.x1, 0f);
+			if (hoverRect.y1 > Main.screenBounds.y)
+				hoverRect += new Vector2(0f, Main.screenBounds.y - hoverRect.y1);
+
+			Immediate.Color(Themes.Background);
+			UI.FillRect(hoverRect);
+			Immediate.Color(Themes.Text);
+			for (int i = 0; i < hoverText.Length; i++)
+				UI.font.Write(hoverText[i], hoverRect.x0 + 0.01f, hoverRect.y1 - 0.01f - i * 0.05f, 0.03f, Font.Align.TopLeft);
+			Immediate.Color(Themes.Border);
+			UI.StrokeRect(hoverRect);
+		}
 	}
 
 	protected void DeleteCondition(VirtualCondition conditionToDelete) {
