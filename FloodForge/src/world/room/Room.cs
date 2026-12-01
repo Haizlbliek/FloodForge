@@ -46,17 +46,17 @@ public class Room : MapDraggable {
 	public List<Vector2i> roomExits = [];
 	public Dictionary<Vector2i, RoomConnection> roomExitPaths = [];
 	public Dictionary<Vector2i, (RoomConnection, bool matchesWithRoomExitPath)> shortcutEntrancePaths = [];
-	public List<Vector2i> denShortcutEntrances = [];
 	public List<Den> dens = [];
 	public List<GarbageWormDen> garbageWormDens = [];
 
 	public List<Connection> connections = [];
 
 	public int roomExitCount = 0;
-	public int scavengerHoleCount = 0;
-	public int roomBorderExitCount = 0; // includes side, sky & sea exits
-	public int batflyHiveCount = 0;
-	public int GarbageWormHoleIndex => this.roomExitCount + this.denShortcutEntrances.Count + this.scavengerHoleCount + this.roomBorderExitCount + this.batflyHiveCount;
+	public List<Vector2i> denShortcutEntrances = [];
+	public List<Vector2i> scavengerHoles = [];
+	public List<Vector2i> roomBorderExits = []; // includes side, sky & sea exits
+	public List<Vector2i> batflyHives = [];
+	public int GarbageWormHoleIndex => this.roomExitCount + this.denShortcutEntrances.Count + this.scavengerHoles.Count + this.roomBorderExits.Count + this.batflyHives.Count;
 	public bool hasGarbageWormHoles = false;
 
 	protected override bool IsVisible() {
@@ -698,9 +698,9 @@ public class Room : MapDraggable {
 		this.denShortcutEntrances.Clear();
 		
 		this.roomExitCount = 0;
-		this.scavengerHoleCount = 0;
-		this.roomBorderExitCount = 0;
-		this.batflyHiveCount = 0;
+		this.scavengerHoles.Clear();
+		this.roomBorderExits.Clear();
+		this.batflyHives.Clear();
 		this.hasGarbageWormHoles = false;
 
 		List<(RoomExitType type, Vector2i position)> newList = [];
@@ -782,7 +782,7 @@ public class Room : MapDraggable {
 				this.denShortcutEntrances.Add(shortcutPath.StartPosition);
 			}
 			else if (endType == RoomPathEndType.scavengerDen) {
-				this.scavengerHoleCount++;
+				this.scavengerHoles.Add(shortcutPath.StartPosition);
 			}
 			else if (endType == RoomPathEndType.roomExit) {
 				this.roomExitCount++;
@@ -795,9 +795,9 @@ public class Room : MapDraggable {
 			bool airL = (this.GetTile(0, y) & 15) != 1;
 			bool airR = (this.GetTile(this.width - 1, y) & 15) != 1;
 			if (airL && !wasL)
-				this.roomBorderExitCount++;
+				this.roomBorderExits.Add(new(0, y));
 			if (airR && !wasR)
-				this.roomBorderExitCount++;
+				this.roomBorderExits.Add(new(this.width - 1, y));
 			wasL = airL;
 			wasR = airR;
 		}
@@ -809,9 +809,9 @@ public class Room : MapDraggable {
 			bool airL = (this.GetTile(x, 0) & 15) != 1;
 			bool airR = (this.GetTile(x, this.height - 1) & 15) != 1;
 			if (airL && !wasL)
-				this.roomBorderExitCount++;
+				this.roomBorderExits.Add(new(x, 0));
 			if (airR && !wasR && this.data.waterHeight >= 0)
-				this.roomBorderExitCount++;
+				this.roomBorderExits.Add(new(x, this.height - 1));
 			wasL = airL;
 			wasR = airR;
 		}
@@ -822,7 +822,7 @@ public class Room : MapDraggable {
 			for (int x = 0; x < this.width; x++) {
 				bool hive = (this.GetTile(x, y) & FLAG_BATFLY_HIVE) > 0;
 				if (!wasL && hive)
-					this.batflyHiveCount++;
+					this.batflyHives.Add(new(x, y));
 				wasL = hive;
 			}
 		}
@@ -1715,6 +1715,9 @@ public class Room : MapDraggable {
 
 		if (WorldWindow.VisibleTagIcons)
 			this.DrawTagIcons(renderedPosition);
+		
+		if (WorldWindow.VisibleNodeIndices)
+			this.DrawNodeIndices(renderedPosition);
 	}
 
 	protected void DrawInvalidRoom(Vector2 renderedPosition) {
@@ -1973,6 +1976,36 @@ public class Room : MapDraggable {
 			UI.CenteredTexture(texture, startX + (i * scale), yVal, scale);
 			i++;
 		}
+	}
+
+	protected virtual void DrawNodeIndices(Vector2 renderedPosition) {
+		int index = 0;
+		Vector2 roomOffset = renderedPosition + Vector2.NegY * 0.5f;
+		void DrawNode(Vector2i nodePosition, Color color) {
+			Immediate.Color(Themes.Background);
+			Immediate.Alpha(0.5f);
+			UI.FillRect(Rect.FromSize(new Vector2(roomOffset.x + nodePosition.x, roomOffset.y - nodePosition.y) - (Vector2.One * WorldWindow.SelectorScale * 0.375f), Vector2.One * WorldWindow.SelectorScale * 0.75f));
+			Immediate.Color(color);
+			Immediate.Alpha(1f);
+			UI.font.Write($"{index}", roomOffset.x + nodePosition.x, roomOffset.y - nodePosition.y, WorldWindow.SelectorScale * 0.75f, Font.Align.MiddleCenter);
+			index++;
+		}
+		foreach (RoomConnection connection in this.roomExitPaths.Values)
+			DrawNode(connection.path.EndPosition, Themes.RoomConnectionHover);
+		foreach (Vector2i nodePosition in this.denShortcutEntrances)
+			DrawNode(nodePosition, Themes.RoomShortcutDen);
+		foreach (Vector2i nodePosition in this.scavengerHoles)
+			DrawNode(nodePosition, Color.Lerp(Themes.Layer0Color, Color.White, 0.3f));
+		List<Vector2i> drawnPositions = [];
+		foreach (Vector2i nodePosition in this.roomBorderExits) {
+			Vector2i pos = nodePosition;
+			if (drawnPositions.Contains(nodePosition))
+				pos += new Vector2i(nodePosition.x == this.width - 1 ? -1 : 1, 0);
+			DrawNode(pos, Themes.RoomAir);
+			drawnPositions.Add(pos);
+		}
+		foreach (Vector2i nodePosition in this.batflyHives)
+			DrawNode(nodePosition, Themes.RoomLayer2Solid);
 	}
 
 	public static void DrawRoomPath(Vector2 position, RoomConnection connectionPathToDraw, bool isHovered, bool isHighlighted) {
