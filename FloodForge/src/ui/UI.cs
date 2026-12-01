@@ -46,6 +46,7 @@ public static class UI {
 			new ("ChevronDown",		new(0.75f,	0.5f,	1f,		0.75f	)),
 			new ("ChevronLeft",		new(new Vector2(0.75f, 0.5f), new(0.75f, 0.75f), new(1f, 0.75f), new(1f, 0.5f))),
 			new ("ChevronRight",	new(new Vector2(1f, 0.75f), new(1f, 0.5f), new(0.75f, 0.5f), new(0.75f, 0.75f))),
+			new ("ExclamationMark",	new(0f,		1f,		0.25f,	0.75f	)),
 			new ("Magnify",			new(0.25f,	1f,		0.5f,	0.75f	)),
 			new ("EyeOpen",			new(0.5f,	1f,		0.75f,	0.75f	)),
 			new ("EyeClosed",		new(0.75f,	1f,		1f,		0.75f	))
