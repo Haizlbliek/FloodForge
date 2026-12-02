@@ -67,6 +67,11 @@ public static class Updater {
 				UseShellExecute = true
 			});
 
+			string nightlyFilePath = Path.Combine("assets", "nightly.txt");
+			if (File.Exists(nightlyFilePath)) {
+				File.Delete(nightlyFilePath);
+			}
+
 			Main.Cleanup();
 			Environment.Exit(0);
 		}

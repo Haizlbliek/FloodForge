@@ -1256,10 +1256,10 @@ public static class WorldParser {
 		return true;
 	}
 
-	public static string GetRegionDisplayname(string worldPath) {
-		string? displaynamePath = PathUtil.FindFile(PathUtil.Parent(worldPath), "displayname.txt");
+	public static string GetRegionDisplayName(string worldPath) {
+		string? displayNamePath = PathUtil.FindFile(PathUtil.Parent(worldPath), "displayname.txt");
 
-		return displaynamePath == null ? "" : File.ReadAllText(displaynamePath).Trim();
+		return displayNamePath == null ? "" : File.ReadAllText(displayNamePath).Trim();
 	}
 
 	private enum WorldFileType {
@@ -1395,7 +1395,7 @@ public static class WorldParser {
 		}
 
 		Logger.Info("Searching for display name");
-		WorldWindow.region.displayName = GetRegionDisplayname(worldPath);
+		WorldWindow.region.displayName = GetRegionDisplayName(worldPath);
 
 		Logger.Info("Retrieving persistent data");
 		PersistentData.GetPersistentData(WorldWindow.region.acronym);

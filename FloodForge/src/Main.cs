@@ -58,6 +58,7 @@ public static class Main {
 		RichPresenceManager.Initialize();
 		if (Settings.DisableAprilFoolsUpdates) AprilFools = false;
 		Immediate.Initialize();
+		UpdateService.Initialize();
 
 		input = Program.window.CreateInput();
 		for (int i = 0; i < input.Keyboards.Count; i++) {
