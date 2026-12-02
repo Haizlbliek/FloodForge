@@ -132,17 +132,17 @@ public class Timeline {
 
 	public Timeline() {
 		this.timelineType = TimelineType.All;
-		this.timelines = [];
+		this.timelines = new(StringComparer.InvariantCultureIgnoreCase);
 	}
 
 	public Timeline(Timeline timeline) {
 		this.timelineType = timeline.timelineType;
-		this.timelines = [..timeline.timelines];
+		this.timelines = new(timeline.timelines, StringComparer.InvariantCultureIgnoreCase);
 	}
 
 	public Timeline(TimelineType type, HashSet<string> timelines) {
 		this.timelineType = type;
-		this.timelines = [..timelines];
+		this.timelines = new(timelines, StringComparer.InvariantCultureIgnoreCase);
 	}
 
 	public static Timeline All => new Timeline(TimelineType.All, []);

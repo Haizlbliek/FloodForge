@@ -8,11 +8,13 @@ namespace FloodForge.World;
 public static class WorldExporter {
 	public static bool ExportFinished = true;
 	
-	private static HashSet<string> timelinesInRegion = [];
-	private static Dictionary<string, string> warpNames = [];
+	private static HashSet<string> timelinesInRegion = new HashSet<string>(StringComparer.InvariantCultureIgnoreCase);
+	private static Dictionary<string, string> warpNames = new Dictionary<string, string>(StringComparer.InvariantCultureIgnoreCase);
 
 	public static bool ExportMap(out string? message) {
 		message = null;
+
+		timelinesInRegion.Clear();
 
 		ExportFinished = false;
 
@@ -95,7 +97,7 @@ public static class WorldExporter {
 			
 			// delete existing timeline-specifying files in case the new export doesn't use those
 			foreach (string timelineMapPath in Directory.GetFiles(WorldWindow.region.exportFolderPath)) {
-				if (!timelineMapPath.EndsWith(fileName) && timelineMapPath.StartsWith(Path.Combine(WorldWindow.region.exportFolderPath, $"map_{WorldWindow.region.acronym}-")) && path.EndsWith(".txt"))
+				if (!timelineMapPath.EndsWith(fileName) && timelineMapPath.StartsWith(Path.Combine(WorldWindow.region.exportFolderPath, $"map_{WorldWindow.region.acronym}-")) && timelineMapPath.EndsWith(".txt"))
 					File.Delete(timelineMapPath);
 			}
 			
@@ -314,6 +316,7 @@ public static class WorldExporter {
 
 		ExportLog("");
 		ExportLog("Rooms:");
+		warpNames.Clear();
 		List<ExportRoom> allRooms = [];
 		foreach (Room room in WorldWindow.region.rooms.OrderBy(r => r.data.tags.Contains("GATE")).ThenBy(r => r.data.tags.Contains("SHELTER")).ThenBy(r => r.name)) {
 			ExportLog($"    {room.name}");
@@ -532,6 +535,16 @@ public static class WorldExporter {
 				for (int exitIndex = 0; exitIndex < timelineRoom.connections.Length; exitIndex++) {
 					IDExit defaultConnection = matchingDefaultRoom.connections[exitIndex];
 					defaultConnection.roomName ??= "DISCONNECTED";
+
+					if (timelineRoom.connections[exitIndex].Count == 0) {
+						if (defaultConnection.roomName != "DISCONNECTED") {
+							IDExit disconnectedExit = new("DISCONNECTED", 0);
+							ExportLog($"            Change at [{exitIndex}]: {defaultConnection} -> DISCONNECTED; added");
+							changes.Add(new(timelineRoom.name, exitIndex, defaultConnection, disconnectedExit, new()));
+						}
+						continue;
+					}
+
 					foreach ((IDExit exit, Condition? condition) in timelineRoom.connections[exitIndex]) {
 						IDExit newConnection = exit;
 						newConnection.roomName ??= "DISCONNECTED";
@@ -649,7 +662,7 @@ public static class WorldExporter {
 
 		List<string> finalWorldFile = [];
 		// REVIEW - separate by timeline?
-		if (WorldWindow.replaceRooms.Count != 0 || hideRooms.Count != 0 || exclusiveRooms.Count != 0 && mergedSpecifiedChanges.Count != 0) {
+		if (WorldWindow.replaceRooms.Count != 0 || hideRooms.Count != 0 || exclusiveRooms.Count != 0 || mergedSpecifiedChanges.Count != 0) {
 			finalWorldFile.Add("CONDITIONAL LINKS");
 			bool addSpace = false;
 			if (WorldWindow.replaceRooms.Count != 0) {
@@ -709,7 +722,7 @@ public static class WorldExporter {
 							}
 						}
 					}
-					finalLine += specifiedChange.newConnection.roomName + (CEEE && specifyExitID ? $"<{specifiedChange.newConnection.exitID}>" : "");
+					finalLine += GetWarpName(specifiedChange.newConnection.roomName) + (CEEE && specifyExitID ? $"<{specifiedChange.newConnection.exitID}>" : "");
 					finalWorldFile.Add(finalLine);
 				}
 			}

@@ -144,13 +144,13 @@ public static class WorldParser {
 	public static bool ParseMap(string path) {
 		gridOffsets = [];
 
-		Dictionary<string, (int hidden, bool warpable, bool merge)> extraRoomData = [];
+		Dictionary<string, (int hidden, bool warpable, bool merge)> extraRoomData = new Dictionary<string, (int hidden, bool warpable, bool merge)>(StringComparer.InvariantCultureIgnoreCase);
 		List<(string? timeline, string mapPath)> allMaps = [(null, path)];
 		
 		Logger.Info("Looking for alternate maps");
 		string cutMapPath = path[..path.IndexOfReverse('.')];
 		foreach (string alternatePath in Directory.GetFiles(WorldWindow.region.importFolderPath)) {
-			if (alternatePath.StartsWith(cutMapPath) && alternatePath.EndsWith(".txt") && alternatePath != path) {
+			if (alternatePath.StartsWith(cutMapPath, StringComparison.InvariantCultureIgnoreCase) && alternatePath.EndsWith(".txt", StringComparison.InvariantCultureIgnoreCase) && alternatePath != path) {
 				string fileName = Path.GetFileNameWithoutExtension(alternatePath);
 				Logger.Info($"found alternate map: {fileName}");
 				string timeline = fileName.Split('-').Last();
@@ -343,7 +343,6 @@ public static class WorldParser {
 			string filePath = PathUtil.FindFile(path, pathName + ".txt", true) ?? "";
 			if (filePath.IsNullOrEmpty()) {
 				string casing = name.Equals(name.ToUpperInvariant()) ? "upper" : (name.Equals(name.ToLowerInvariant()) ? "lower" : "unknown");
-				Logger.Warn($"Unable to find room file {path}/{pathName}.txt; name casing: {casing}");
 				filePath = PathUtil.FindFile(path, name + ".txt") ?? "";
 				if (filePath.IsNullOrEmpty())
 					Logger.Warn("Unable to find non-sensitive room");
@@ -389,14 +388,17 @@ public static class WorldParser {
 			preProcessors = new(conditions.Split(','));
 		}
 		string roomAcronym = roomName.Split('_')[0];
-		if (WorldWindow.region.worldFileLowerCase == null && roomAcronym.Equals(WorldWindow.region.acronym, StringComparison.InvariantCultureIgnoreCase)) {
-			if (!WorldWindow.region.acronym.ToLowerInvariant().Equals(WorldWindow.region.acronym.ToUpperInvariant())) {
-				if (roomAcronym.Equals(WorldWindow.region.acronym.ToLowerInvariant()))
-					WorldWindow.region.worldFileLowerCase = true;
-				else if (roomAcronym.Equals(WorldWindow.region.acronym.ToUpperInvariant()))
-					WorldWindow.region.worldFileLowerCase = false;
-			}
+		if (roomAcronym.Equals(WorldWindow.region.acronym, StringComparison.InvariantCultureIgnoreCase)) {
+			roomName = WorldWindow.region.acronym + roomName[roomAcronym.Length..];
 		}
+		// if (WorldWindow.region.worldFileLowerCase == null && roomAcronym.Equals(WorldWindow.region.acronym, StringComparison.InvariantCultureIgnoreCase)) {
+		// 	if (!WorldWindow.region.acronym.ToLowerInvariant().Equals(WorldWindow.region.acronym.ToUpperInvariant())) {
+		// 		if (roomAcronym.Equals(WorldWindow.region.acronym.ToLowerInvariant()))
+		// 			WorldWindow.region.worldFileLowerCase = true;
+		// 		else if (roomAcronym.Equals(WorldWindow.region.acronym.ToUpperInvariant()))
+		// 			WorldWindow.region.worldFileLowerCase = false;
+		// 	}
+		// }
 
 		Room? room = WorldWindow.region.rooms.FirstOrDefault(x => x.name.Equals(roomName, StringComparison.InvariantCultureIgnoreCase));
 		if (room == null) {
@@ -438,7 +440,7 @@ public static class WorldParser {
 			}
 			LogParser($"foundIndex: - {foundIndex}; connection: {connection}");
 
-			if (connection == roomName && foundIndex == -1 || foundIndex == j) {
+			if (connection.Equals(roomName, StringComparison.InvariantCultureIgnoreCase) && foundIndex == -1 || foundIndex == j) {
 				connectionsToAdd.Add(new ConnectionToAdd() {
 					roomA = room,
 					roomAExitID = (uint)j,
@@ -772,7 +774,7 @@ public static class WorldParser {
 		}
 		else if (parts.Length == 4 && mod == "replaceroom") {
 			LogParser($"Parsing REPLACEROOM: {link}");
-			ReplaceRoom? similarReplaceRoom = WorldWindow.replaceRooms.FirstOrDefault(x => x.replacedRoom.name == parts[2] && x.replacingRoom.name == parts[3] && x.condition.preProcessors.items.Count == 0 && preProcessorConditions.Length == 0 && !((x.condition.timeline.timelineType == TimelineType.Except) ^ xminus));
+			ReplaceRoom? similarReplaceRoom = WorldWindow.replaceRooms.FirstOrDefault(x => x.replacedRoom.name.Equals(parts[2], StringComparison.InvariantCultureIgnoreCase) && x.replacingRoom.name.Equals(parts[3], StringComparison.InvariantCultureIgnoreCase) && x.condition.preProcessors.items.Count == 0 && preProcessorConditions.Length == 0 && !((x.condition.timeline.timelineType == TimelineType.Except) ^ xminus));
 			if (similarReplaceRoom != null) {
 				LogParser($"Existing replaceRoom found matching parameters.");
 				foreach (string timelineEntry in timelines) {
@@ -783,8 +785,8 @@ public static class WorldParser {
 				Room? foundRoom = WorldWindow.region.rooms.FirstOrDefault(x => x.name.Equals(parts[2], StringComparison.InvariantCultureIgnoreCase));
 				if (foundRoom != null) {
 					LogParser($"Found room {foundRoom.name}!");
-					Room? replacingRoom = WorldWindow.region.rooms.FirstOrDefault(x => x.name.Equals(parts[3], (StringComparison)3));
-					replacingRoom ??= WorldWindow.replaceReferenceRooms.FirstOrDefault(x => x.name.Equals(parts[3], (StringComparison)3));
+					Room? replacingRoom = WorldWindow.region.rooms.FirstOrDefault(x => x.name.Equals(parts[3], StringComparison.InvariantCultureIgnoreCase));
+					replacingRoom ??= WorldWindow.replaceReferenceRooms.FirstOrDefault(x => x.name.Equals(parts[3], StringComparison.InvariantCultureIgnoreCase));
 					if (replacingRoom == null) {
 						replacingRoom = CreateRoom(parts[3]);
 						replacingRoom.isVirtualRoom = true;
@@ -867,8 +869,8 @@ public static class WorldParser {
 		}
 
 		Connection? connection = room.connections.FirstOrDefault(otherConnection => {
-			bool roomAMatches = otherConnection.roomA.name.Equals(currentConnection) && (currentConnectionId == -1 || otherConnection.roomAExitID == currentConnectionId);
-			bool roomBMatches = otherConnection.roomB.name.Equals(currentConnection) && (currentConnectionId == -1 || otherConnection.roomBExitID == currentConnectionId);
+			bool roomAMatches = otherConnection.roomA.name.Equals(currentConnection, StringComparison.InvariantCultureIgnoreCase) && (currentConnectionId == -1 || otherConnection.roomAExitID == currentConnectionId);
+			bool roomBMatches = otherConnection.roomB.name.Equals(currentConnection, StringComparison.InvariantCultureIgnoreCase) && (currentConnectionId == -1 || otherConnection.roomBExitID == currentConnectionId);
 			return roomAMatches || roomBMatches;
 		});
 		LogParser($"foundConnection: {connection?.roomA.name}<{connection?.roomAExitID}>-{connection?.roomB.name}<{connection?.roomBExitID}>");
@@ -920,7 +922,7 @@ public static class WorldParser {
 				Logger.Warn($"> {link}");
 			}
 			else {
-				bool originalConnectionIsRoomA = connection.roomB.name.Equals(currentConnection, (StringComparison)3) && (currentConnectionId == -1 || connection.roomBExitID == currentConnectionId);
+				bool originalConnectionIsRoomA = connection.roomB.name.Equals(currentConnection, StringComparison.InvariantCultureIgnoreCase) && (currentConnectionId == -1 || connection.roomBExitID == currentConnectionId);
 				originConnectionId = (int)(originalConnectionIsRoomA ? connection.roomAExitID : connection.roomBExitID);
 			}
 		}
@@ -930,7 +932,7 @@ public static class WorldParser {
 		int relevantConnectionId = disconnects ? originConnectionId : toConnectionId;
 
 		if (connection != null) {
-			if (room.name == relevantConnection && (!WorldWindow.connectionExtensionsEnabled || originConnectionId == relevantConnectionId)) {
+			if (room.name.Equals(relevantConnection, StringComparison.InvariantCultureIgnoreCase) && (!WorldWindow.connectionExtensionsEnabled || originConnectionId == relevantConnectionId)) {
 				// self-connection
 				conditionalConnectionsToAdd.Add(new ConditionalConnection(room, (uint)originConnectionId, relevantConnection, link) with {
 					roomB = room,
@@ -944,6 +946,9 @@ public static class WorldParser {
 			Room roomA = connection.roomA == room ? connection.roomA : connection.roomB;
 			uint roomAID = connection.roomA == room && connection.roomAExitID == originConnectionId ? connection.roomAExitID : connection.roomBExitID;
 
+			bool originalFound = false;
+			bool toFound = disconnects;
+
 			LogParser($"Looking for matching unpaired connections");
 			for (int i = 0; i < conditionalConnectionsToAdd.Count; i++) {
 				ConditionalConnection potentialMatch = conditionalConnectionsToAdd[i];
@@ -954,13 +959,12 @@ public static class WorldParser {
 					LogParser($"Nonmatching conditionals, skipping");
 					continue;
 				}
-				bool originalFound = false;
-				bool toFound = disconnects;
-				// step 1: look for connections matching the original connection
-				if (!originalFound) {
+
+				// step 1: look for connections matching the original connection (which is being severed -> Except)
+				if (!originalFound && potentialMatch.timeline.timelineType == TimelineType.Except) {
 					bool roomAExitIDMatches = !WorldWindow.connectionExtensionsEnabled || currentConnectionId == -1 || potentialMatch.roomAExitID == (uint)currentConnectionId;
 					bool roomBExitIDMatches = !WorldWindow.connectionExtensionsEnabled || potentialMatch.roomBExitID == null || originConnectionId == -1 || potentialMatch.roomBExitID == (uint)originConnectionId;
-					if (potentialMatch.roomB == null && potentialMatch.roomBName.Equals(roomA.name, (StringComparison)3) && potentialMatch.roomA.name.Equals(currentConnection, (StringComparison)3) && roomAExitIDMatches && roomBExitIDMatches) {
+					if (potentialMatch.roomB == null && potentialMatch.roomBName.Equals(roomA.name, StringComparison.InvariantCultureIgnoreCase) && potentialMatch.roomA.name.Equals(currentConnection, StringComparison.InvariantCultureIgnoreCase) && roomAExitIDMatches && roomBExitIDMatches) {
 						LogParser($"Found unpaired connection matching original connection. Setting roomB to {room.name}({originConnectionId})");
 						conditionalConnectionsToAdd[i] = potentialMatch with {
 							roomB = room,
@@ -970,11 +974,11 @@ public static class WorldParser {
 					}
 				}
 
-				// step 2: look for connections matching the to-connection, if not disconnects
-				if (!toFound) {
+				// step 2: look for connections matching the to-connection (which is being added -> Only)
+				if (!toFound && potentialMatch.timeline.timelineType == TimelineType.Only) {
 					bool roomAExitIDMatches = !WorldWindow.connectionExtensionsEnabled || toConnectionId == -1 || potentialMatch.roomAExitID == (uint)toConnectionId;
 					bool roomBExitIDMatches = !WorldWindow.connectionExtensionsEnabled || potentialMatch.roomBExitID == null || originConnectionId == -1 || potentialMatch.roomBExitID == (uint)originConnectionId;
-					if (potentialMatch.roomB == null && potentialMatch.roomBName.Equals(roomA.name, (StringComparison)3) && potentialMatch.roomA.name.Equals(toConnection, (StringComparison)3) && roomAExitIDMatches && roomBExitIDMatches) {
+					if (potentialMatch.roomB == null && potentialMatch.roomBName.Equals(roomA.name, StringComparison.InvariantCultureIgnoreCase) && potentialMatch.roomA.name.Equals(toConnection, StringComparison.InvariantCultureIgnoreCase) && roomAExitIDMatches && roomBExitIDMatches) {
 						LogParser($"Found unpaired connection matching new connection. Setting roomB to {room.name}({originConnectionId})");
 						conditionalConnectionsToAdd[i] = potentialMatch with {
 							roomB = room,
@@ -988,13 +992,23 @@ public static class WorldParser {
 					return true;
 			}
 
-			LogParser($"(A) Adding to unpaired connections: {{{string.Join(',', preProcessorConditions)}}}({(timeline.timelineType == TimelineType.Except ? "X-" : "")}{string.Join(',', timeline.timelines)}) {roomA.name}<{originConnectionId}> - '{relevantConnection}'<{(relevantConnectionId == -1 ? null : (uint)relevantConnectionId)}>");
-			ConditionalConnection conditionalConnection = new(roomA, (uint)originConnectionId, relevantConnection, link) {
-				roomBExitID = relevantConnectionId == -1 ? null : (uint)relevantConnectionId,
-				timeline = timeline,
-				preProcessorConditions = preProcessorConditions
-			};
-			conditionalConnectionsToAdd.Add(conditionalConnection);
+			if (!originalFound) {
+				LogParser($"(A1) Adding original connection to unpaired connections: {{{string.Join(',', preProcessorConditions)}}}(X-{string.Join(',', timeline.timelines)}) {roomA.name}<{originConnectionId}> - '{currentConnection}'<{(currentConnectionId == -1 ? null : (uint)currentConnectionId)}>");
+				conditionalConnectionsToAdd.Add(new ConditionalConnection(roomA, (uint)originConnectionId, currentConnection, link) {
+					roomBExitID = currentConnectionId == -1 ? null : (uint)currentConnectionId,
+					timeline = new Timeline(TimelineType.Except, [.. timelines]),
+					preProcessorConditions = preProcessorConditions
+				});
+			}
+
+			if (!toFound) {
+				LogParser($"(A2) Adding new connection to unpaired connections: {{{string.Join(',', preProcessorConditions)}}}({string.Join(',', timeline.timelines)}) {roomA.name}<{originConnectionId}> - '{toConnection}'<{(toConnectionId == -1 ? null : (uint)toConnectionId)}>");
+				conditionalConnectionsToAdd.Add(new ConditionalConnection(roomA, (uint)originConnectionId, toConnection, link) {
+					roomBExitID = toConnectionId == -1 ? null : (uint)toConnectionId,
+					timeline = new Timeline(TimelineType.Only, [.. timelines]),
+					preProcessorConditions = preProcessorConditions
+				});
+			}
 
 			return true;
 		}
@@ -1006,7 +1020,7 @@ public static class WorldParser {
 			return false;
 		}
 
-		if (room.name == relevantConnection && (!WorldWindow.connectionExtensionsEnabled || originConnectionId == relevantConnectionId)) {
+		if (room.name.Equals(relevantConnection, StringComparison.InvariantCultureIgnoreCase) && (!WorldWindow.connectionExtensionsEnabled || originConnectionId == relevantConnectionId)) {
 			// self-connection
 			conditionalConnectionsToAdd.Add(new ConditionalConnection(room, (uint)originConnectionId, relevantConnection, link) with {
 				roomB = room,
@@ -1027,7 +1041,7 @@ public static class WorldParser {
 			}
 			bool roomAExitIDMatches = !WorldWindow.connectionExtensionsEnabled || relevantConnectionId == -1 || connectionData.roomAExitID == (uint)relevantConnectionId;
 			bool roomBExitIDMatches = !WorldWindow.connectionExtensionsEnabled || connectionData.roomBExitID == null || originConnectionId == -1 || connectionData.roomBExitID == (uint)originConnectionId;
-			if (connectionData.roomB == null && connectionData.roomA.name.Equals(relevantConnection, (StringComparison)3) && connectionData.roomBName.Equals(room.name, (StringComparison)3) && roomAExitIDMatches && roomBExitIDMatches) {
+			if (connectionData.roomB == null && connectionData.roomA.name.Equals(relevantConnection, StringComparison.InvariantCultureIgnoreCase) && connectionData.roomBName.Equals(room.name, StringComparison.InvariantCultureIgnoreCase) && roomAExitIDMatches && roomBExitIDMatches) {
 				LogParser($"Found matching unpaired connection. Setting roomB to {room.name}({originConnectionId})");
 				conditionalConnectionsToAdd[i] = connectionData with {
 					roomB = room,
@@ -1210,13 +1224,13 @@ public static class WorldParser {
 
 		foreach (ConditionalConnection connectionData in conditionalConnectionsToAdd) {
 			if (connectionData.roomB == null) {
-				Logger.Warn("Conditional connection failed to load - missing other room");
+				Logger.Warn("Conditional connection failed to load - missing room B");
 				Logger.Warn($"Line: {connectionData.originLine}\n> {connectionData.roomA.name}({connectionData.roomAExitID}) - {connectionData.roomBName}({connectionData.roomBExitID})");
 				continue;
 			}
 
 			if (connectionData.roomBExitID == null) {
-				Logger.Warn("Conditional connection failed to load - missing other connection");
+				Logger.Warn("Conditional connection failed to load - missing connection B");
 				Logger.Warn($"Line: {connectionData.originLine}\n> {connectionData.roomA.name}({connectionData.roomAExitID}) - {connectionData.roomBName}({connectionData.roomBExitID})");
 				continue;
 			}
@@ -1312,13 +1326,12 @@ public static class WorldParser {
 		WorldWindow.region.exportRoomsPath = lastExportPaths?.Item2!;
 		WorldWindow.region.acronym = Path.GetFileNameWithoutExtension(worldPath);
 		WorldWindow.region.acronym = WorldWindow.region.acronym[(WorldWindow.region.acronym.IndexOfReverse('_') + 1)..];
-		WorldWindow.region.worldFileLowerCase = null;
 		WorldWindow.region.roomFilesLowerCase = null;
 		Logger.Info($"Importing new region; worldPath: {worldPath}; acronym: {WorldWindow.region.acronym}");
 
 		{
 			// `world/xx/world_xx.txt` -> `world/regions.txt`
-			string? regionsPath = Path.GetFileNameWithoutExtension(PathUtil.Parent(WorldWindow.region.importFolderPath)) == "world" ? PathUtil.FindFile(PathUtil.Parent(WorldWindow.region.importFolderPath), "regions.txt") : null;
+			string? regionsPath = Path.GetFileNameWithoutExtension(PathUtil.Parent(WorldWindow.region.importFolderPath))?.ToLowerInvariant() == "world" ? PathUtil.FindFile(PathUtil.Parent(WorldWindow.region.importFolderPath), "regions.txt") : null;
 			if (regionsPath != null)
 				WorldWindow.region.regionsPaths.Add(regionsPath);
 
