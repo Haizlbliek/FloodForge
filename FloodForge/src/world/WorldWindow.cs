@@ -1028,6 +1028,9 @@ public static class WorldWindow {
 			if (HoveringOrSelectedRooms(out HashSet<Room> rooms)) {
 				PopupManager.Add(new RoomAttractivenessPopup(rooms));
 			}
+			else {
+				PopupManager.Add(new RoomAttractivenessPopup([]));
+			}
 		}
 
 		if (Input.JustPressed(Keybind.ChangeConditionals)) {
