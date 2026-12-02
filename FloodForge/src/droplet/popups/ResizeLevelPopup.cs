@@ -14,11 +14,11 @@ public class ResizeLevelPopup : Popup {
 	public ResizeLevelPopup() {
 		this.bounds = new Rect(-0.5f, -0.21f, 0.5f, 0.21f);
 		DropletWindow.resizeOffset = new Vector2i(0, 0);
-		DropletWindow.resizeSize = new Vector2i(DropletWindow.Room.width, DropletWindow.Room.height);
-		this.Width.SetValue(DropletWindow.Room.width);
-		this.Height.SetValue(DropletWindow.Room.height);
-		this.ScreenWidth.SetValue((DropletWindow.Room.width + 4) / 52f);
-		this.ScreenHeight.SetValue((DropletWindow.Room.height + 5) / 40f);
+		DropletWindow.resizeSize = new Vector2i(DropletWindow.LoadedRoom.width, DropletWindow.LoadedRoom.height);
+		this.Width.SetValue(DropletWindow.LoadedRoom.width);
+		this.Height.SetValue(DropletWindow.LoadedRoom.height);
+		this.ScreenWidth.SetValue((DropletWindow.LoadedRoom.width + 4) / 52f);
+		this.ScreenHeight.SetValue((DropletWindow.LoadedRoom.height + 5) / 40f);
 	}
 
 	protected void SetResizeOffset(Vector2i anchor, bool stretch) {
@@ -27,8 +27,8 @@ public class ResizeLevelPopup : Popup {
 		}
 		else {
 			DropletWindow.resizeOffset = new Vector2i(
-				(int) ((DropletWindow.Room.width - DropletWindow.resizeSize.x) * (anchor.x + 1f) / 2f),
-				(int) ((DropletWindow.Room.height - DropletWindow.resizeSize.y) * (anchor.y + 1f) / 2f)
+				(int) ((DropletWindow.LoadedRoom.width - DropletWindow.resizeSize.x) * (anchor.x + 1f) / 2f),
+				(int) ((DropletWindow.LoadedRoom.height - DropletWindow.resizeSize.y) * (anchor.y + 1f) / 2f)
 			);
 		}
 	}
@@ -56,11 +56,11 @@ public class ResizeLevelPopup : Popup {
 
 			y -= 0.06f;
 			UI.TextInputResponse widthResponse = UI.TextInput(Rect.FromSize(this.bounds.x0 + 0.01f, y, 0.25f, 0.05f), this.Width);
-			if (UI.TextureButton(UVRect.FromSize(this.bounds.x0 + 0.27f, y, 0.05f, 0.05f).AtlasUV("Plus"), new UI.TextureButtonMods { disabled = widthResponse.focused })) {
+			if (UI.TextureButton(UVRect.FromSize(this.bounds.x0 + 0.27f, y, 0.05f, 0.05f).AtlasUV("Minus"), new UI.TextureButtonMods { disabled = widthResponse.focused })) {
 				this.Width.value = Math.Max(int.Parse(this.Width.value) - 1, 1).ToString();
 				widthResponse = new UI.TextInputResponse(widthResponse.focused, widthResponse.hovered, true);
 			}
-			if (UI.TextureButton(UVRect.FromSize(this.bounds.x0 + 0.32f, y, 0.05f, 0.05f).AtlasUV("Minus"), new UI.TextureButtonMods { disabled = widthResponse.focused })) {
+			if (UI.TextureButton(UVRect.FromSize(this.bounds.x0 + 0.32f, y, 0.05f, 0.05f).AtlasUV("Plus"), new UI.TextureButtonMods { disabled = widthResponse.focused })) {
 				this.Width.value = Math.Max(int.Parse(this.Width.value) + 1, 1).ToString();
 				widthResponse = new UI.TextInputResponse(widthResponse.focused, widthResponse.hovered, true);
 			}
@@ -69,11 +69,11 @@ public class ResizeLevelPopup : Popup {
 
 			y -= 0.06f;
 			UI.TextInputResponse heightResponse = UI.TextInput(Rect.FromSize(this.bounds.x0 + 0.01f, y, 0.25f, 0.05f), this.Height);
-			if (UI.TextureButton(UVRect.FromSize(this.bounds.x0 + 0.27f, y, 0.05f, 0.05f).AtlasUV("Plus"), new UI.TextureButtonMods { disabled = heightResponse.focused })) {
+			if (UI.TextureButton(UVRect.FromSize(this.bounds.x0 + 0.27f, y, 0.05f, 0.05f).AtlasUV("Minus"), new UI.TextureButtonMods { disabled = heightResponse.focused })) {
 				this.Height.value = Math.Max(int.Parse(this.Height.value) - 1, 1).ToString();
 				heightResponse = new UI.TextInputResponse(heightResponse.focused, heightResponse.hovered, true);
 			}
-			if (UI.TextureButton(UVRect.FromSize(this.bounds.x0 + 0.32f, y, 0.05f, 0.05f).AtlasUV("Minus"), new UI.TextureButtonMods { disabled = heightResponse.focused })) {
+			if (UI.TextureButton(UVRect.FromSize(this.bounds.x0 + 0.32f, y, 0.05f, 0.05f).AtlasUV("Plus"), new UI.TextureButtonMods { disabled = heightResponse.focused })) {
 				this.Height.value = Math.Max(int.Parse(this.Height.value) + 1, 1).ToString();
 				heightResponse = new UI.TextInputResponse(heightResponse.focused, heightResponse.hovered, true);
 			}
@@ -82,11 +82,11 @@ public class ResizeLevelPopup : Popup {
 
 			y -= 0.06f;
 			UI.TextInputResponse screenWidthResponse = UI.TextInput(Rect.FromSize(this.bounds.x0 + 0.01f, y, 0.25f, 0.05f), this.ScreenWidth);
-			if (UI.TextureButton(UVRect.FromSize(this.bounds.x0 + 0.27f, y, 0.05f, 0.05f).AtlasUV("Plus"), new UI.TextureButtonMods { disabled = screenWidthResponse.focused })) {
+			if (UI.TextureButton(UVRect.FromSize(this.bounds.x0 + 0.27f, y, 0.05f, 0.05f).AtlasUV("Minus"), new UI.TextureButtonMods { disabled = screenWidthResponse.focused })) {
 				this.ScreenWidth.value = (float.Parse(this.ScreenWidth.value) - 0.5f).ToString($"F{this.ScreenWidth.floatDecimalCount}");
 				screenWidthResponse = new UI.TextInputResponse(screenWidthResponse.focused, screenWidthResponse.hovered, true);
 			}
-			if (UI.TextureButton(UVRect.FromSize(this.bounds.x0 + 0.32f, y, 0.05f, 0.05f).AtlasUV("Minus"), new UI.TextureButtonMods { disabled = screenWidthResponse.focused })) {
+			if (UI.TextureButton(UVRect.FromSize(this.bounds.x0 + 0.32f, y, 0.05f, 0.05f).AtlasUV("Plus"), new UI.TextureButtonMods { disabled = screenWidthResponse.focused })) {
 				this.ScreenWidth.value = (float.Parse(this.ScreenWidth.value) + 0.5f).ToString($"F{this.ScreenWidth.floatDecimalCount}");
 				screenWidthResponse = new UI.TextInputResponse(screenWidthResponse.focused, screenWidthResponse.hovered, true);
 			}
@@ -95,11 +95,11 @@ public class ResizeLevelPopup : Popup {
 
 			y -= 0.06f;
 			UI.TextInputResponse screenHeightResponse = UI.TextInput(Rect.FromSize(this.bounds.x0 + 0.01f, y, 0.25f, 0.05f), this.ScreenHeight);
-			if (UI.TextureButton(UVRect.FromSize(this.bounds.x0 + 0.27f, y, 0.05f, 0.05f).AtlasUV("Plus"), new UI.TextureButtonMods { disabled = screenHeightResponse.focused })) {
+			if (UI.TextureButton(UVRect.FromSize(this.bounds.x0 + 0.27f, y, 0.05f, 0.05f).AtlasUV("Minus"), new UI.TextureButtonMods { disabled = screenHeightResponse.focused })) {
 				this.ScreenHeight.value = (float.Parse(this.ScreenHeight.value) - 0.5f).ToString($"F{this.ScreenHeight.floatDecimalCount}");
 				screenHeightResponse = new UI.TextInputResponse(screenHeightResponse.focused, screenHeightResponse.hovered, true);
 			}
-			if (UI.TextureButton(UVRect.FromSize(this.bounds.x0 + 0.32f, y, 0.05f, 0.05f).AtlasUV("Minus"), new UI.TextureButtonMods { disabled = screenHeightResponse.focused })) {
+			if (UI.TextureButton(UVRect.FromSize(this.bounds.x0 + 0.32f, y, 0.05f, 0.05f).AtlasUV("Plus"), new UI.TextureButtonMods { disabled = screenHeightResponse.focused })) {
 				this.ScreenHeight.value = (float.Parse(this.ScreenHeight.value) + 0.5f).ToString($"F{this.ScreenHeight.floatDecimalCount}");
 				screenHeightResponse = new UI.TextInputResponse(screenHeightResponse.focused, screenHeightResponse.hovered, true);
 			}
@@ -131,10 +131,10 @@ public class ResizeLevelPopup : Popup {
 			}
 
 			if (UI.TextureButton(UVRect.FromSize(this.bounds.x1 - 0.05f, this.bounds.y1 - 0.11f, 0.04f, 0.04f).AtlasUV("RotateRight"))) {
-				this.Width.SetValue(DropletWindow.Room.width);
-				this.Height.SetValue(DropletWindow.Room.height);
-				this.ScreenWidth.SetValue((DropletWindow.Room.width + 4) / 52f);
-				this.ScreenHeight.SetValue((DropletWindow.Room.height + 5) / 40f);
+				this.Width.SetValue(DropletWindow.LoadedRoom.width);
+				this.Height.SetValue(DropletWindow.LoadedRoom.height);
+				this.ScreenWidth.SetValue((DropletWindow.LoadedRoom.width + 4) / 52f);
+				this.ScreenHeight.SetValue((DropletWindow.LoadedRoom.height + 5) / 40f);
 				this.resizeLevelAnchor = Vector2i.Zero;
 				this.stretchRoom = false;
 			}
@@ -178,17 +178,14 @@ public class ResizeLevelPopup : Popup {
 
 			UI.ButtonResponse response = UI.TextButton("Resize room", Rect.FromSize(this.bounds.x0 + 0.01f, this.bounds.y1 - 0.41f, 0.3f, 0.05f), new UI.TextButtonMods { disabled = widthResponse.focused || heightResponse.focused || screenWidthResponse.focused || screenHeightResponse.focused });
 			if (response.clicked) {
-				Vector2i oldSize = new Vector2i(DropletWindow.Room.width, DropletWindow.Room.height);
-				uint[] oldGeo = DropletWindow.Room.geometry;
+				Vector2i oldSize = new Vector2i(DropletWindow.LoadedRoom.width, DropletWindow.LoadedRoom.height);
+				uint[] oldGeo = DropletWindow.LoadedRoom.geometry;
 				DropletWindow.ResizeRoom(int.Parse(this.Width.value), int.Parse(this.Height.value), this.stretchRoom);
-				Vector2i newSize = new Vector2i(DropletWindow.Room.width, DropletWindow.Room.height);
-				uint[] newGeo = DropletWindow.Room.geometry;
+				Vector2i newSize = new Vector2i(DropletWindow.LoadedRoom.width, DropletWindow.LoadedRoom.height);
+				uint[] newGeo = DropletWindow.LoadedRoom.geometry;
 				DropletWindow.dropletHistory.Apply(new ResizeChange(oldGeo, newGeo, oldSize, newSize));
 				this.Close();
 			}
-
-			Immediate.Color(Themes.Text);
-			UI.font.Write("(No undo after exit!)", this.bounds.x0 + 0.32f, this.bounds.y1 - 0.41f + 0.05f / 2f, 0.03f, Font.Align.MiddleLeft);
 		}
 		catch (Exception) {
 			Immediate.Color(Themes.Popup);

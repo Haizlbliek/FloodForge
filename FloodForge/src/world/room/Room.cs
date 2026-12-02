@@ -5,6 +5,13 @@ using Stride.Core.Extensions;
 namespace FloodForge.World;
 
 public class Room : MapDraggable {
+	public const uint TILE_AIR = 0;
+	public const uint TILE_SOLID = 1;
+	public const uint TILE_SLOPE = 2;
+	public const uint TILE_PLATFORM = 3;
+	public const uint TILE_SHORTCUT_ENTRANCE = 4;
+
+	public const uint FLAG_NONE = 0;
 	public const uint FLAG_VERTICAL_POLE = 16;
 	public const uint FLAG_HORIZONTAL_POLE = 32;
 	public const uint FLAG_ROOM_EXIT = 64;

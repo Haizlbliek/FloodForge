@@ -8,16 +8,16 @@ public class TileChange : Change {
 	readonly uint newValue;
 
 	public TileChange(Vector2i tile, uint oldValue, uint newValue) {
-		this.index = tile.x * DropletWindow.Room.height + tile.y;
+		this.index = tile.x * DropletWindow.LoadedRoom.height + tile.y;
 		this.oldValue = oldValue;
 		this.newValue = newValue;
 	}
 
 	public override void Redo() {
-		DropletWindow.Room.geometry[this.index] = this.newValue;
+		DropletWindow.LoadedRoom.geometry[this.index] = this.newValue;
 	}
 
 	public override void Undo() {
-		DropletWindow.Room.geometry[this.index] = this.oldValue;
+		DropletWindow.LoadedRoom.geometry[this.index] = this.oldValue;
 	}
 }

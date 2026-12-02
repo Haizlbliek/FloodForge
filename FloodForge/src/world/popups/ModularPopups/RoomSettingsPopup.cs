@@ -85,8 +85,7 @@ public class RoomSettingsPopup : ModularPopup {
 
 	private void RenderRoom() {
 		PopupManager.Add(new ConfirmPopup($"Render Room {this.relevantRoom}?\nThis will overwrite existing images.")).SetOkay("Render").Okay(() => {
-			DropletWindow.LoadRoom(this.relevantRoom, Vector2.Zero);
-			if (!DropletWindow.Render(out string errorMessage)) {
+			if (!RoomUtils.Render(this.relevantRoom, out string errorMessage)) {
 				PopupManager.Add(new InfoPopup($"Error while rendering {this.relevantRoom.name}\n{errorMessage}\nview log.txt for more info"));
 			}
 		});

@@ -1921,12 +1921,9 @@ public static class WorldWindow {
 			foreach (Room room in rooms) {
 				if (await TryCancelRender($"Render cancelled at\n{finished}/{totalCount} rendered.\nNo changes made."))
 					return;
-				renderStatusPopup.UpdateText("Rendering rooms\n" + (finished + 1) + "/" + totalCount + "\nloading");
-				await Task.Run(() => DropletWindow.LoadRoom(room, Vector2.Zero));
 				renderStatusPopup.UpdateText("Rendering rooms\n" + (finished + 1) + "/" + totalCount + "\nrendering");
 				errorMessage = "";
-				(string name, string path, byte[] image)[] images = []; // possibly: make this tuple contain the exportpath so it doesn't need to be recalculated every time?
-				if (await Task.Run(() => DropletWindow.Render(out errorMessage))) {
+				if (await Task.Run(() => RoomUtils.Render(room, out errorMessage))) {
 					successCount++;
 				}
 				else {

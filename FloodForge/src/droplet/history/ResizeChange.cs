@@ -15,14 +15,14 @@ public class ResizeChange : Change {
 		this.newSize = newSize;
 	}
 	public override void Redo() {
-		DropletWindow.Room.width = this.newSize.x;
-		DropletWindow.Room.height = this.newSize.y;
-		DropletWindow.Room.geometry = this.newGeo;
+		DropletWindow.LoadedRoom.width = this.newSize.x;
+		DropletWindow.LoadedRoom.height = this.newSize.y;
+		DropletWindow.LoadedRoom.geometry = this.newGeo;
 	}
 
 	public override void Undo() {
-		DropletWindow.Room.width = this.oldSize.x;
-		DropletWindow.Room.height = this.oldSize.y;
-		DropletWindow.Room.geometry = this.oldGeo;
+		DropletWindow.LoadedRoom.width = this.oldSize.x;
+		DropletWindow.LoadedRoom.height = this.oldSize.y;
+		DropletWindow.LoadedRoom.geometry = this.oldGeo;
 	}
 }

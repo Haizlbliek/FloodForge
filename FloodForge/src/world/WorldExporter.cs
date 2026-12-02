@@ -1749,7 +1749,8 @@ public static class WorldExporter {
 				Logger.Info($"    loading room {room.name}");
 				DropletWindow.LoadRoom(room, Vector2.Zero);
 				Logger.Info($"    exporting room {room.name}");
-				DropletWindow.ExportGeometry();
+				DropletWindow.Backup();
+				RoomUtils.ExportGeometry(DropletWindow.LoadedRoom);
 			}
 			else {
 				string geoFileSourcePath = Path.GetFullPath(room.path);
