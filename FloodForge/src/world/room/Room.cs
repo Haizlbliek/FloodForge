@@ -899,6 +899,17 @@ public class Room : MapDraggable {
 		return this.geometry[x * this.height + y];
 	}
 
+	public void SetTile(Vector2i pos, uint tile) {
+		this.SetTile(pos.x, pos.y, tile);
+	}
+
+	public void SetTile(int x, int y, uint tile) {
+		if (x < 0 || y < 0 || x >= this.width || y >= this.height)
+			return;
+
+		this.geometry[x * this.height +  y] = tile;
+	}
+
 	public bool TileIsShortcut(int x, int y) {
 		uint tile = this.GetTile(x, y);
 

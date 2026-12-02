@@ -16,17 +16,19 @@ public static partial class DropletWindow {
 		DrawingLineR,
 	}
 	private static Vector2i selectionStart;
-	private static Vector2i selectionEnd;
-	private static uint[] selectionGeometry = [];
+	// private static Vector2i selectionEnd;
+	private static HashSet<Vector2i> selectedTiles = [];
+	private static Dictionary<Vector2i, uint> selectionGeometry = [];
 	private static SelectionButtonPopup? selectionButtonPopup;
 	public static SelectionState selectionState = SelectionState.NotSelecting;
 	public enum SelectionState {
 		NotSelecting,
-		PressedCtrlE,
 		CreatingRectangle,
 		DoneCreatingRectangle,
 		InMoveMode,
 	}
+	private enum SelectionOp { Replace, Add, Remove, Intersect, Xor }
+
 	private static bool dragging = false;
 	private static Vector2i totalDragged;
 	private static Vector2i currentDragged;
@@ -34,11 +36,12 @@ public static partial class DropletWindow {
 	public enum SelectionModificationMode {
 		None,
 		Copy,
-		Cut
+		Cut,
 	}
 	private static MassChange? cutChange;
 
 	private static GeometryTool selectedTool = GeometryTool.Solid;
+	private static GeometryTool previousTool = GeometryTool.Solid;
 
 	private class GeometryTool : ExtEnum<GeometryTool> {
 		public Vector2i uv;
@@ -60,6 +63,7 @@ public static partial class DropletWindow {
 		public static readonly GeometryTool Wormgrass      = new("Wormgrass",         new Vector2i(2, 2), register: true);
 		public static readonly GeometryTool BatflyHive     = new("Batfly Hive",       new Vector2i(3, 2), register: true);
 		public static readonly GeometryTool Waterfall      = new("Waterfall",         new Vector2i(3, 1), register: true);
+		public static readonly GeometryTool Selection      = new("Selection",         new Vector2i(7, 1), register: true);
 
 		public GeometryTool(string id, Vector2i uv, bool register = false) : base(id, register) {
 			this.uv = uv;
@@ -244,22 +248,44 @@ public static partial class DropletWindow {
 		dropletHistory.GetAndApplyCollectedMassChange(dropIfEmpty: true);
 	}
 
+	private static SelectionOp GetSelectionOp() {
+		bool shift = Input.ModifiersPressed(Input.Modifier.Shift);
+		bool ctrl = Input.ModifiersPressed(Input.Modifier.Control);
+		bool alt = Input.ModifiersPressed(Input.Modifier.Alt);
+
+		if (alt && ctrl)
+			return SelectionOp.Xor;
+
+		if (alt)
+			return SelectionOp.Intersect;
+
+		if (ctrl)
+			return SelectionOp.Remove;
+
+		if (shift)
+			return SelectionOp.Add;
+
+		return SelectionOp.Replace;
+	}
+
+	private static HashSet<Vector2i> GetRectTiles(Vector2i a, Vector2i b) {
+		HashSet<Vector2i> rect = [];
+		int minX = Math.Min(a.x, b.x), maxX = Math.Max(a.x, b.x);
+		int minY = Math.Min(a.y, b.y), maxY = Math.Max(a.y, b.y);
+		for (int x = minX; x <= maxX; x++)
+			for (int y = minY; y <= maxY; y++)
+				rect.Add(new Vector2i(x, y));
+		return rect;
+	}
+
 	public static void InitiateSelectionMove() {
-		int arraySize = (selectionEnd.x + 1 - selectionStart.x) * (selectionEnd.y + 1 - selectionStart.y);
-		selectionGeometry = new uint[arraySize];
+		selectionGeometry.Clear();
 		List<TileChange> tileChanges = [];
-		int i = 0;
-		for (int x = selectionStart.x; x <= selectionEnd.x; x++) {
-			for (int y = selectionStart.y; y <= selectionEnd.y; y++) {
-				selectionGeometry[i] = LoadedRoom.GetTile(x, y);
-				if (selectionModificationMode == SelectionModificationMode.Cut) {	
-					if (x >= 0 && y >= 0 && x < LoadedRoom.width & y < LoadedRoom.height) {
-						int index = x * LoadedRoom.height + y;
-						tileChanges.Add(new(new (x, y), LoadedRoom.geometry[index], 0));
-						LoadedRoom.geometry[index] = 0;
-					}
-				}
-				i++;
+		foreach (Vector2i tile in selectedTiles) {
+			selectionGeometry.Add(tile, LoadedRoom.GetTile(tile));
+			if (selectionModificationMode == SelectionModificationMode.Cut && LoadedRoom.Inside(tile)) {
+				tileChanges.Add(new(tile, selectionGeometry[tile], 0));
+				LoadedRoom.SetTile(tile, 0);
 			}
 		}
 		if (selectionModificationMode == SelectionModificationMode.Cut) {
@@ -274,20 +300,12 @@ public static partial class DropletWindow {
 	}
 
 	public static void FinaliseSelection() {
-		Vector2i pasteStart = selectionStart + totalDragged;
-		Vector2i pasteEnd = selectionEnd + totalDragged + Vector2i.One;
 		List<Change> tileChanges = [];
-		int i = 0;
-		for (int x = pasteStart.x; x < pasteEnd.x; x++) {
-			for (int y = pasteStart.y; y < pasteEnd.y; y++) {
-				if (i >= selectionGeometry.Length)
-					break;
-				if (x >= 0 && y >= 0 && x < LoadedRoom.width & y < LoadedRoom.height) {
-					int index = x * LoadedRoom.height + y;
-					tileChanges.Add(new TileChange(new (x, y), LoadedRoom.geometry[index], selectionGeometry[i]));
-					LoadedRoom.geometry[index] = selectionGeometry[i];
-				}
-				i++;
+		foreach (Vector2i tile in selectedTiles) {
+			Vector2i dest = tile + totalDragged;
+			if (LoadedRoom.Inside(dest)) {
+				tileChanges.Add(new TileChange(dest, LoadedRoom.GetTile(dest), selectionGeometry[tile]));
+				LoadedRoom.SetTile(dest, selectionGeometry[tile]);
 			}
 		}
 		MassChange pasteChange = new MassChange([.. tileChanges]);
@@ -296,30 +314,33 @@ public static partial class DropletWindow {
 		else
 			dropletHistory.Apply(pasteChange);
 		selectionState = SelectionState.NotSelecting;
+		selectionGeometry.Clear();
 	}
 
 	// TODO - find a way to have the shortcut dots not draw as solid squares
 	private static void DrawSelection() {
-		Vector2i pasteStart = selectionStart + currentDragged;
-		Vector2i pasteEnd = selectionEnd + currentDragged + Vector2i.One;
-		int pasteHeight = pasteEnd.y - pasteStart.y;
+		if (selectionGeometry.Count == 0) return;
+
 		float selectionAlpha = 0.5f;
+		int minX = int.MaxValue, minY = int.MaxValue;
+		int maxX = int.MinValue, maxY = int.MinValue;
 
 		Immediate.Color(Color.Lerp(Themes.RoomAir, Themes.RoomSolid, 0.25f));
 		Immediate.Begin(Immediate.PrimitiveType.QUADS);
-		for (int x = pasteStart.x; x < pasteEnd.x; x++) {
-			for (int y = pasteStart.y; y < pasteEnd.y; y++) {
-				float x0 = roomRect.x0 + x;
-				float y0 = roomRect.y1 - y;
-				float x1 = x0 + 1;
-				float y1 = y0 - 1;
+		foreach ((Vector2i tile, uint geo) in selectionGeometry) {
+			Vector2i pos = tile + currentDragged;
+			if (pos.x < minX) minX = pos.x;
+			if (pos.y < minY) minY = pos.y;
+			if (pos.x > maxX) maxX = pos.x;
+			if (pos.y > maxY) maxY = pos.y;
 
-				if ((selectionGeometry[(x - pasteStart.x) * pasteHeight + (y - pasteStart.y)] & Room.FLAG_BACKGROUND_SOLID) > 0) {
-					Immediate.Vertex(x0, y0);
-					Immediate.Vertex(x1, y0);
-					Immediate.Vertex(x1, y1);
-					Immediate.Vertex(x0, y1);
-				}
+			if ((geo & Room.FLAG_BACKGROUND_SOLID) > 0) {
+				float x0 = roomRect.x0 + pos.x;
+				float y0 = roomRect.y1 - pos.y;
+				Immediate.Vertex(x0, y0);
+				Immediate.Vertex(x0 + 1, y0);
+				Immediate.Vertex(x0 + 1, y0 - 1);
+				Immediate.Vertex(x0, y0 - 1);
 			}
 		}
 		Immediate.End();
@@ -328,19 +349,28 @@ public static partial class DropletWindow {
 
 		Immediate.Begin(Immediate.PrimitiveType.QUADS);
 		Immediate.Color(new Color(0.4f, 0.4f, 1.0f, selectionAlpha));
-		Immediate.Vertex(pasteStart.x, -pasteStart.y);
-		Immediate.Vertex(pasteEnd.x, -pasteStart.y);
-		Immediate.Vertex(pasteEnd.x, -pasteEnd.y);
-		Immediate.Vertex(pasteStart.x, -pasteEnd.y);
+		foreach (Vector2i tile in selectionGeometry.Keys) {
+			Vector2i pos = tile + currentDragged;
+			float x0 = roomRect.x0 + pos.x;
+			float y0 = roomRect.y1 - pos.y;
+			Immediate.Vertex(x0, y0);
+			Immediate.Vertex(x0 + 1, y0);
+			Immediate.Vertex(x0 + 1, y0 - 1);
+			Immediate.Vertex(x0, y0 - 1);
+		}
 		Immediate.End();
 
-		DrawTileBlock(pasteStart.x, pasteStart.y, pasteEnd.x, pasteEnd.y, (x, y) => (x >= pasteStart.x && x < pasteEnd.x && y >= pasteStart.y && y < pasteEnd.y) ? selectionGeometry[(x - pasteStart.x) * pasteHeight + (y - pasteStart.y)] : LoadedRoom.GetTile(x, y), selectionAlpha);
+		DrawTileBlock(
+			minX, minY, maxX + 1, maxY + 1,
+			(x, y) => selectionGeometry.TryGetValue(new Vector2i(x, y) - currentDragged, out uint geo) ? geo : 0u,
+			selectionAlpha
+		);
 
 		Program.gl.Disable(EnableCap.Blend);
 	}
 
 	private static void UpdateGeometryTab() {
-		if (!(Mouse.Left || Mouse.Right)) {
+		if (!(Mouse.Left || Mouse.Right) && selectionState == SelectionState.NotSelecting) {
 			GeometryTool[] tools = [.. GeometryTool.All];
 			int count = tools.Length;
 			int tool = tools.IndexOf(selectedTool);
@@ -370,10 +400,15 @@ public static partial class DropletWindow {
 
 			selectedTool = tools[tool];
 
-			if (Input.JustPressed(Keybind.SelectionMode)) {
-				if (drawingState == DrawingState.NoDrawing && selectionState == SelectionState.NotSelecting) {
-					selectionState = SelectionState.PressedCtrlE;
+			if (Input.JustPressed(Keybind.SelectionMode) && drawingState == DrawingState.NoDrawing) {
+				if (selectedTool == GeometryTool.Selection) {
+					selectedTool = previousTool;
+				} else {
+					previousTool = selectedTool;
+					selectedTool = GeometryTool.Selection;
 				}
+				selectionState = SelectionState.NotSelecting;
+				selectionGeometry.Clear();
 			}
 		}
 
@@ -384,7 +419,10 @@ public static partial class DropletWindow {
 			UI.font.Write($"x:{mouseTile.x} y:{mouseTile.y}", mouseTile.x, -mouseTile.y + 1, 0.6f);
 		}
 
-		if (selectionState == SelectionState.NotSelecting && !preventMouseInteraction) {
+		if (selectedTool == GeometryTool.Selection) {
+			UpdateSelectionTool(preventMouseInteraction);
+		}
+		else if (!preventMouseInteraction) {
 			if (drawingState == DrawingState.CreatingRectangleMouseL || drawingState == DrawingState.CreatingRectangleMouseR) { // if we are making a rectangle
 				if ((drawingState == DrawingState.CreatingRectangleMouseL && !Mouse.Left) || (drawingState == DrawingState.CreatingRectangleMouseR && !Mouse.Right)) { // if we are done with dragging the rectangle
 					dropletHistory.StartCollectingChanges([typeof(TileChange)]);
@@ -466,79 +504,154 @@ public static partial class DropletWindow {
 			else
 				UI.StrokeRect(Rect.FromSize(roomRect.x0 + mouseTile.x, roomRect.y1 - mouseTile.y - 1, 1f, 1f));
 		}
-		else if (selectionState != SelectionState.NotSelecting) {
-			if (selectionButtonPopup != null) {
-				float TLX = Math.Min(selectionStart.x, selectionEnd.x);
-				float TLY = -Math.Min(selectionStart.y, selectionEnd.y);
-				selectionButtonPopup.SetPosition((new Vector2 (TLX, TLY) - cameraOffset) / cameraScale);
-			}
-			if (selectionState == SelectionState.PressedCtrlE && !preventMouseInteraction) { // 0 == pressed ctrl+E
-				if (Mouse.Right)
-					selectionState = SelectionState.NotSelecting;
+	}
+
+	private static void UpdateNOTGeometryTab() {
+		CancelSelection();
+	}
+
+	public static void CancelSelection() {
+		selectionState = SelectionState.NotSelecting;
+		selectedTiles.Clear();
+		selectionGeometry.Clear();
+		selectionButtonPopup?.Close();
+		selectionButtonPopup = null;
+	}
+
+	private static void UpdateSelectionTool(bool preventMouseInteraction) {
+		if (selectionButtonPopup != null) {
+			Vector2i topLeft = GetSelectionTopLeft() + (selectionState == SelectionState.InMoveMode ? currentDragged : Vector2i.Zero);
+			selectionButtonPopup.SetPosition((new Vector2(topLeft.x, -topLeft.y) - cameraOffset) / cameraScale);
+		}
+
+		if (!preventMouseInteraction) {
+			if (selectionState == SelectionState.NotSelecting) {
 				if (Mouse.JustLeft) {
 					selectionStart = mouseTile;
-					selectionEnd = mouseTile;
+					selectedTiles.Clear();
 					selectionState = SelectionState.CreatingRectangle;
 				}
 			}
-			if (selectionState == SelectionState.CreatingRectangle) { // 1 == creating rectangle
-				if (Mouse.Right && !preventMouseInteraction)
-					selectionState = SelectionState.NotSelecting;
+			else if (selectionState == SelectionState.CreatingRectangle) {
+				if (Mouse.Right) {
+					CancelSelection();
+				}
 				else if (!Mouse.Left) {
-					selectionEnd = mouseTile;
-					// make selectionStart smallest & selectionEnd the largest
-					(selectionStart, selectionEnd) = (new(Math.Min(selectionStart.x, selectionEnd.x), Math.Min(selectionStart.y, selectionEnd.y)), new(Math.Max(selectionStart.x, selectionEnd.x), Math.Max(selectionStart.y, selectionEnd.y)));
-					selectionState = SelectionState.DoneCreatingRectangle;
-					selectionButtonPopup = new SelectionButtonPopup();
-					PopupManager.Add(selectionButtonPopup, addBehind: true);
+					HashSet<Vector2i> dragged = GetRectTiles(selectionStart, mouseTile);
+					switch (GetSelectionOp()) {
+						case SelectionOp.Replace:   selectedTiles = dragged; break;
+						case SelectionOp.Add:       selectedTiles.UnionWith(dragged); break;
+						case SelectionOp.Remove:    selectedTiles.ExceptWith(dragged); break;
+						case SelectionOp.Intersect: selectedTiles.IntersectWith(dragged); break;
+						case SelectionOp.Xor:       selectedTiles.SymmetricExceptWith(dragged); break;
+					}
+
+					if (selectedTiles.Count == 0) {
+						CancelSelection();
+					}
+					else {
+						selectionState = SelectionState.DoneCreatingRectangle;
+						selectionButtonPopup = new SelectionButtonPopup();
+						PopupManager.Add(selectionButtonPopup, addBehind: true);
+					}
 				}
 			}
-			if (selectionState == SelectionState.DoneCreatingRectangle && !preventMouseInteraction) { // 2 == done creating rectangle
-				if (Mouse.Right)
-					selectionState = SelectionState.NotSelecting;
-				// waiting for SelectionButtonPopup
-			}
-			if (selectionState == SelectionState.InMoveMode) {
-				Rect selectionRect = new Rect(selectionStart + totalDragged, selectionEnd + totalDragged + Vector2.One);
-				if (!preventMouseInteraction) {
-					if (Mouse.JustLeft && selectionRect.Inside(mouseTile)) {
-						drawStart = mouseTile;
-						dragging = true;
-					}
-					if (Mouse.Left && dragging) {
-						currentDragged = totalDragged + mouseTile - drawStart;
-					}
-					if (Mouse.LastLeft && !Mouse.Left && dragging) {
-						totalDragged = currentDragged;
-						dragging = false;
-					}
+			else if (selectionState == SelectionState.DoneCreatingRectangle) {
+				if (Mouse.Right) {
+					CancelSelection();
 				}
-				selectionButtonPopup?.SetPosition(((selectionStart + currentDragged) * Vector2.NegY - cameraOffset) / cameraScale);
+				else if (Mouse.JustLeft) {
+					if (GetSelectionOp() == SelectionOp.Replace) {
+						selectedTiles.Clear();
+					}
+					selectionStart = mouseTile;
+					selectionButtonPopup?.Close();
+					selectionButtonPopup = null;
+					selectionState = SelectionState.CreatingRectangle;
+				}
 			}
-			
-			Immediate.Color(Color.Grey);
-			if (selectionState == SelectionState.PressedCtrlE) {
-				UI.StrokeRect(Rect.FromSize(roomRect.x0 + mouseTile.x, roomRect.y1 - mouseTile.y - 1, 1f, 1f));
-			}
-			if (selectionState == SelectionState.CreatingRectangle || selectionState == SelectionState.DoneCreatingRectangle) {
-				Vector2i endPos = selectionState == SelectionState.DoneCreatingRectangle ? selectionEnd : mouseTile;
-				int sx = Math.Min(selectionStart.x, endPos.x);
-				int sy = Math.Min(selectionStart.y, endPos.y);
-				int ex = Math.Max(selectionStart.x, endPos.x);
-				int ey = Math.Max(selectionStart.y, endPos.y);
-				UI.StrokeRect(new Rect(roomRect.x0 + sx, roomRect.y1 - sy, roomRect.x0 + ex + 1, roomRect.y1 - ey - 1));
-			}
-			if (selectionState == SelectionState.InMoveMode) {
-				Rect rect = new Rect(selectionStart * Vector2.NegY, (selectionEnd + Vector2.One) * Vector2.NegY);
-				Immediate.Color(Color.Grey);
-				UI.StrokeRect(rect);
-
-				DrawSelection();
-
-				Immediate.Color(Themes.BorderHighlight);
-				UI.StrokeRect(rect.x0 + currentDragged.x, rect.y0 - currentDragged.y, rect.x1 + currentDragged.x, rect.y1 - currentDragged.y);
+			else if (selectionState == SelectionState.InMoveMode) {
+				if (Mouse.JustLeft && selectedTiles.Contains(mouseTile - totalDragged)) {
+					drawStart = mouseTile;
+					dragging = true;
+				}
+				if (Mouse.Left && dragging) {
+					currentDragged = totalDragged + mouseTile - drawStart;
+				}
+				if (Mouse.LastLeft && !Mouse.Left && dragging) {
+					totalDragged = currentDragged;
+					dragging = false;
+				}
 			}
 		}
+
+		if (selectionState == SelectionState.NotSelecting) {
+			Immediate.Color(Color.Grey);
+			UI.StrokeRect(Rect.FromSize(roomRect.x0 + mouseTile.x, roomRect.y1 - mouseTile.y - 1, 1f, 1f));
+		}
+		else if (selectionState == SelectionState.CreatingRectangle) {
+			if (selectedTiles.Count > 0) {
+				DrawTileSetOutline(selectedTiles, Vector2i.Zero, Color.Grey);
+			}
+
+			int sx = Math.Min(selectionStart.x, mouseTile.x);
+			int sy = Math.Min(selectionStart.y, mouseTile.y);
+			int ex = Math.Max(selectionStart.x, mouseTile.x);
+			int ey = Math.Max(selectionStart.y, mouseTile.y);
+			Immediate.Color(Themes.BorderHighlight);
+			UI.StrokeRect(new Rect(roomRect.x0 + sx, roomRect.y1 - sy, roomRect.x0 + ex + 1, roomRect.y1 - ey - 1));
+		}
+		else if (selectionState == SelectionState.DoneCreatingRectangle) {
+			DrawTileSetOutline(selectedTiles, Vector2i.Zero, Color.Grey);
+		}
+		else if (selectionState == SelectionState.InMoveMode) {
+			DrawTileSetOutline(selectedTiles, Vector2i.Zero, Color.Grey);
+			DrawSelection();
+			DrawTileSetOutline(selectedTiles, currentDragged, Themes.BorderHighlight);
+		}
+	}
+
+	private static void DrawTileSetOutline(HashSet<Vector2i> tiles, Vector2i offset, Color color) {
+		Immediate.Color(color);
+		Immediate.Begin(Immediate.PrimitiveType.LINES);
+
+		foreach (Vector2i t in tiles) {
+			float x0 = roomRect.x0 + t.x + offset.x;
+			float y0 = roomRect.y1 - (t.y + offset.y);
+			float x1 = x0 + 1f;
+			float y1 = y0 - 1f;
+
+			if (!tiles.Contains(new(t.x - 1, t.y))) {
+				Immediate.Vertex(x0, y0);
+				Immediate.Vertex(x0, y1);
+			}
+
+			if (!tiles.Contains(new(t.x + 1, t.y))) {
+				Immediate.Vertex(x1, y0);
+				Immediate.Vertex(x1, y1);
+			}
+
+			if (!tiles.Contains(new(t.x, t.y - 1))) {
+				Immediate.Vertex(x0, y0);
+				Immediate.Vertex(x1, y0);
+			}
+
+			if (!tiles.Contains(new(t.x, t.y + 1))) {
+				Immediate.Vertex(x0, y1);
+				Immediate.Vertex(x1, y1);
+			}
+		}
+
+		Immediate.End();
+	}
+
+	private static Vector2i GetSelectionTopLeft() {
+		int minX = int.MaxValue, minY = int.MaxValue;
+		foreach (Vector2i t in selectedTiles) {
+			if (t.x < minX) minX = t.x;
+			if (t.y < minY) minY = t.y;
+		}
+		return new Vector2i(minX, minY);
 	}
 
 	private static void DrawGeometrySidebar(Rect sidebar) {
@@ -556,6 +669,11 @@ public static partial class DropletWindow {
 			});
 
 			if (response.clicked) {
+				if (selectedTool != tool) {
+					selectionState = SelectionState.NotSelecting;
+					selectionGeometry.Clear();
+				}
+
 				selectedTool = tool;
 			}
 			if (response.hovered) {

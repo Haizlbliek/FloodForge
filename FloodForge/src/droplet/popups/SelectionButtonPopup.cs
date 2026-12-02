@@ -9,6 +9,7 @@ public class SelectionButtonPopup : Popup {
 	protected UVRect copyButton;
 	protected UVRect cutButton;
 	protected UVRect pasteButton;
+	protected UVRect eraseButton;
 	protected string hoverText = "";
 
 	public SelectionButtonPopup() {
@@ -26,7 +27,7 @@ public class SelectionButtonPopup : Popup {
 	}
 	
 	public override void Draw() {
-		if (DropletWindow.selectionState < DropletWindow.SelectionState.DoneCreatingRectangle) {
+		if (DropletWindow.selectionState == DropletWindow.SelectionState.NotSelecting) {
 			this.Close();
 			return;
 		}
@@ -55,10 +56,10 @@ public class SelectionButtonPopup : Popup {
 		UI.ButtonResponse clearResponse = UI.TextureButton(this.clearButton, new(){ disabled = !mouseInWindow });
 		if (mouseInWindow) {
 			if (clearResponse.clicked) {
-				this.Close();
+				DropletWindow.CancelSelection();
 			}
 			if (clearResponse.hovered) {
-				this.hoverText = "Clear Selection";
+				this.hoverText = "Cancel";
 			}
 		}
 		
@@ -71,7 +72,7 @@ public class SelectionButtonPopup : Popup {
 					DropletWindow.InitiateSelectionMove();
 				}
 				if (copyResponse.hovered) {
-					this.hoverText = "Copy Selection";
+					this.hoverText = "Copy";
 				}
 			}
 
@@ -83,7 +84,20 @@ public class SelectionButtonPopup : Popup {
 					DropletWindow.InitiateSelectionMove();
 				}
 				if (cutResponse.hovered) {
-					this.hoverText = "Cut Selection";
+					this.hoverText = "Cut";
+				}
+			}
+
+			this.eraseButton = new UVRect(this.bounds.x0 + 0.19f, this.bounds.y0 + 0.01f, this.bounds.x0 + 0.24f, this.bounds.y1 - 0.01f).AtlasUV("ExclamationMark");
+			UI.ButtonResponse eraseResponse = UI.TextureButton(this.eraseButton, new(){ disabled = !mouseInWindow });
+			if (mouseInWindow) {
+				if (eraseResponse.clicked || Input.JustPressed(Keybind.Delete)) {
+					DropletWindow.selectionModificationMode = DropletWindow.SelectionModificationMode.Cut;
+					DropletWindow.InitiateSelectionMove();
+					this.Close();
+				}
+				if (eraseResponse.hovered) {
+					this.hoverText = "Erase";
 				}
 			}
 		}
@@ -96,7 +110,7 @@ public class SelectionButtonPopup : Popup {
 					this.Close();
 				}
 				if (pasteResponse.hovered) {
-					this.hoverText = "Paste Selection";
+					this.hoverText = "Paste";
 				}
 			}
 		}
@@ -127,7 +141,9 @@ public class SelectionButtonPopup : Popup {
 	}
 
 	public override void Close() {
-		DropletWindow.selectionState = DropletWindow.SelectionState.NotSelecting;
+		if (DropletWindow.selectionState != DropletWindow.SelectionState.CreatingRectangle) {
+			DropletWindow.selectionState = DropletWindow.SelectionState.NotSelecting;
+		}
 		base.Close();
 	}
 }

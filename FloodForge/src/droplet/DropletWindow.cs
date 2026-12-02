@@ -129,6 +129,8 @@ public static partial class DropletWindow {
 				float x1 = x0 + 1;
 				float y1 = y0 - 1;
 				uint geo = getTile(x, y);
+				if (geo == 0u)
+					continue;
 
 				if ((geo % 16) == Room.TILE_SOLID) {
 					Immediate.Color(Themes.RoomSolid);
@@ -372,6 +374,9 @@ public static partial class DropletWindow {
 		}
 		if (currentTab == EditorTab.Geometry) {
 			UpdateGeometryTab();
+		}
+		else {
+			UpdateNOTGeometryTab();
 		}
 		if (currentTab == EditorTab.Camera) {
 			UpdateCameraTab();

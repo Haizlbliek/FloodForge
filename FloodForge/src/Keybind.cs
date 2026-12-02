@@ -5,7 +5,7 @@ namespace FloodForge;
 
 public readonly struct Keybind {
 	public static Keybind Undo = Of(Key.Z, KeyModifiers.Control, KeyModifiers.Super);
-	public static Keybind Redo = Of(Key.Y, KeyModifiers.Control).With(Key.Z, KeyModifiers.Shift | KeyModifiers.Control);
+	public static Keybind Redo = Of(Key.Y, KeyModifiers.Control).Or(Key.Z, KeyModifiers.Shift | KeyModifiers.Control);
 	public static Keybind Copy = Of(Key.C, KeyModifiers.Control);
 	public static Keybind Cut = Of(Key.X, KeyModifiers.Control);
 	public static Keybind Paste = Of(Key.V, KeyModifiers.Control);
@@ -18,7 +18,7 @@ public readonly struct Keybind {
 
 	public static Keybind OpenSplash = Of(Key.S, KeyModifiers.Alt);
 	public static Keybind OpenTutorial = Of(Key.T, KeyModifiers.Alt);
-	public static Keybind Delete = Of(Key.X);
+	public static Keybind Delete = Of(Key.X).Or(Key.Backspace).Or(Key.Delete);
 	public static Keybind Search = Of(Key.F, KeyModifiers.Control);
 	public static Keybind MoveToFront = Of(Key.I);
 	public static Keybind ChangeSubregion = Of(Key.S);
@@ -68,21 +68,21 @@ public readonly struct Keybind {
 		KeyModifiers ignore = KeyModifiers.Shift | KeyModifiers.Control | KeyModifiers.Alt | KeyModifiers.Super;
 
 		if (key == KeyModifiers.Shift)
-			return Of(Key.ShiftLeft, KeyModifiers.Shift, ignore).With(Key.ShiftRight, KeyModifiers.Shift, ignore);
+			return Of(Key.ShiftLeft, KeyModifiers.Shift, ignore).Or(Key.ShiftRight, KeyModifiers.Shift, ignore);
 
 		if (key == KeyModifiers.Alt)
-			return Of(Key.AltLeft, KeyModifiers.Alt, ignore).With(Key.AltRight, KeyModifiers.Alt, ignore);
+			return Of(Key.AltLeft, KeyModifiers.Alt, ignore).Or(Key.AltRight, KeyModifiers.Alt, ignore);
 
 		if (key == KeyModifiers.Control)
-			return Of(Key.ControlLeft, KeyModifiers.Control, ignore).With(Key.ControlRight, KeyModifiers.Control, ignore);
+			return Of(Key.ControlLeft, KeyModifiers.Control, ignore).Or(Key.ControlRight, KeyModifiers.Control, ignore);
 
 		if (key == KeyModifiers.Super)
-			return Of(Key.SuperLeft, KeyModifiers.Super, ignore).With(Key.SuperRight, KeyModifiers.Super, ignore);
+			return Of(Key.SuperLeft, KeyModifiers.Super, ignore).Or(Key.SuperRight, KeyModifiers.Super, ignore);
 
 		throw new NotImplementedException();
 	}
 
-	public Keybind With(Key key, KeyModifiers modifiers = 0, KeyModifiers ignoreModifiers = KeyModifiers.Super | KeyModifiers.Shift) {
+	public Keybind Or(Key key, KeyModifiers modifiers = 0, KeyModifiers ignoreModifiers = KeyModifiers.Super | KeyModifiers.Shift) {
 		return new Keybind([ ..this.inputs, (key, modifiers, ignoreModifiers) ]);
 	}
 }
