@@ -6,7 +6,20 @@ using Silk.NET.Input;
 namespace FloodForge.Popups;
 
 public class FilesystemPopup : Popup {
-	protected static List<string> previousDirectories = [ Settings.DefaultFilePath ];
+	public enum DirectoryIndex { None, Rooms }
+	protected static Dictionary<DirectoryIndex, string> previousDirectories = new Dictionary<DirectoryIndex, string>() { { DirectoryIndex.None, Settings.DefaultFilePath } };
+
+	public static void SetPreviousDirectory(DirectoryIndex idx, string path) {
+		previousDirectories[idx] = path;
+	}
+
+	public static string GetPreviousDirectory(DirectoryIndex idx) {
+		if (previousDirectories.TryGetValue(idx, out string? value)) {
+			return value;
+		}
+
+		return "";
+	}
 
 	protected Regex? regexFilter = null;
 	protected bool allowMultiple = false;
@@ -29,16 +42,13 @@ public class FilesystemPopup : Popup {
 	protected string[] files = [];
 	protected List<string> createdFolders = [];
 	protected string currentPath;
-	protected int directoryIndex = 0;
+	protected DirectoryIndex directoryIndex;
 	protected Dictionary<string, string> rootPaths = [];
 	protected float fontSize = 0.04f;
 	protected bool noDirectoryPerms;
 
-	public FilesystemPopup(Action<string[]> callback, int directoryIndex = 0) : base() {
+	public FilesystemPopup(Action<string[]> callback, DirectoryIndex directoryIndex = DirectoryIndex.None) : base() {
 		this.directoryIndex = directoryIndex;
-		while (previousDirectories.Count <= directoryIndex) {
-			previousDirectories.Add("");
-		}
 
 		this.callback = callback;
 		Main.Scroll += this.Scroll;
@@ -284,7 +294,10 @@ public class FilesystemPopup : Popup {
 		if (this.typeFilter == SelectionType.Folder) {
 			this.callback([this.currentPath]);
 		}
-		else if (this.selected.Count > 0) {
+		else if (this.selected.Count > 0 || this.files.Length == 1) {
+			if (this.selected.Count <= 0) {
+				this.selected = [ ..this.files ];
+			}
 			this.callback([.. this.selected.Select(x => Path.Combine(this.currentPath, x))]);
 		}
 		else {
@@ -326,9 +339,6 @@ public class FilesystemPopup : Popup {
 		bool isNewDirActive = this.newDirectory != null;
 
 		string currentText = (isNewDirActive ? this.newDirectory : this.search) ?? "";
-
-		if (currentText == "" && (key == Key.ShiftLeft || key == Key.ShiftRight || key == Key.ControlLeft || key == Key.ControlRight))
-			return;
 
 		if (key == Key.Backspace && this.newDirectory == null && this.search == null) {
 			this.currentPath = PathUtil.Parent(this.currentPath);
@@ -413,20 +423,20 @@ public class FilesystemPopup : Popup {
 		if (!string.IsNullOrEmpty(appendedString)) {
 			char[] invalidFileNameChars = Path.GetInvalidFileNameChars();
 
-			string validatedAppend = new string(appendedString.Where(c => !invalidFileNameChars.Contains(c)).ToArray());
+			string validatedAppend = new string([.. appendedString.Where(c => !invalidFileNameChars.Contains(c))]);
 
 			if (validatedAppend.Length > 0) {
 				this.frame = 0;
 				currentText += validatedAppend;
-			}
-		}
 
-		if (isNewDirActive) {
-			this.newDirectory = currentText;
-		}
-		else {
-			this.search = currentText;
-			this.Refresh();
+				if (isNewDirActive) {
+					this.newDirectory = currentText;
+				}
+				else {
+					this.search = currentText;
+					this.Refresh();
+				}
+			}
 		}
 	}
 

@@ -70,7 +70,7 @@ public class SubregionPopup : Popup {
 			}
 
 			if (UI.TextButton("X", new Rect(0.335f + centerX, y, 0.385f + centerX, y - 0.05f))) {
-				if (Input.Pressed(Keys.ForceDeleteSubregion)) {
+				if (Input.Pressed(Keybind.ForceDeleteSubregion)) {
 					SubregionChange change = new SubregionChange(idx);
 
 					foreach (Room otherRoom in WorldWindow.region.rooms) {

@@ -69,7 +69,7 @@ public static class Input {
 		return pressed;
 	}
 
-	public static bool Pressed(Keys keybinding) {
+	public static bool Pressed(Keybind keybinding) {
 		foreach ((Key key, KeyModifiers modifiers, KeyModifiers ignoreModifiers) in keybinding.inputs) {
 			if (Pressed(key) && ModifiersPressed(modifiers, ignoreModifiers))
 				return true;
@@ -78,7 +78,7 @@ public static class Input {
 		return false;
 	}
 
-	public static bool JustPressed(Keys keybinding) {
+	public static bool JustPressed(Keybind keybinding) {
 		foreach ((Key key, KeyModifiers modifiers, KeyModifiers ignoreModifiers) in keybinding.inputs) {
 			if (JustPressed(key) && ModifiersPressed(modifiers, ignoreModifiers))
 				return true;

@@ -34,7 +34,7 @@ public abstract class MenuItems {
 			}
 			if (buttonResponse) {
 				if (button.buttonEnabled) {
-					button.onclick(button);
+					button.onClick?.Invoke(button);
 				}
 				else if (button.disabledInteractMessage != null) {
 					PopupManager.Add(new InfoPopup(button.disabledInteractMessage));
@@ -127,7 +127,7 @@ public abstract class MenuItems {
 	}
 
 	public abstract class UIItem {
-		protected string text;
+		private string text;
 		public Vector2 Size { get; protected set; }
 
 		public string Text {
@@ -158,22 +158,58 @@ public abstract class MenuItems {
 
 	public class Button : UIItem {
 		public bool useUITexture = false;
-		public Action<Button> onclick;
+		public Action<Button>? onClick;
 		public Func<Button, bool>? contextCheckCallback;
 		public bool buttonEnabled = true;
 		public string? disabledInteractMessage;
 		public virtual bool Dark => false;
 		public bool preventClose = false;
 
-		public Button(string text, Action<Button> callback, bool useUITexture = false) : base(text) {
-			this.onclick = callback;
+		public Button(string text, Action<Button>? callback, bool useUITexture = false) : base(text) {
+			this.onClick = callback;
 			this.contextCheckCallback = null;
 			this.useUITexture = useUITexture;
 		}
 
-		public Button(string text, Action<Button> callback, Func<Button, bool> contextCheckCallback, string? disabledInteractMessage = null, bool useUITexture = false) : this(text, callback, useUITexture) {
+		public Button(string text, Action<Button>? callback, Func<Button, bool>? contextCheckCallback, string? disabledInteractMessage = null, bool useUITexture = false) : this(text, callback, useUITexture) {
 			this.contextCheckCallback = contextCheckCallback;
 			this.disabledInteractMessage = disabledInteractMessage;
+		}
+	}
+
+	public class ToggleButton : Button {
+		private readonly string format;
+		private readonly Func<bool> get;
+		private readonly Action<bool> set;
+
+		public ToggleButton(string format, Func<bool> get, Action<bool> set, Func<Button, bool>? contextCheckCallback = null, string? disabledInteractMessage = null, bool useUITexture = false) : base("", null, contextCheckCallback, disabledInteractMessage, useUITexture) {
+			this.format = format;
+			this.get = get;
+			this.set = set;
+			this.preventClose = true;
+
+			this.onClick = _ => {
+				this.set(!this.get());
+				this.SetText();
+			};
+			this.SetText();
+		}
+
+		private void SetText() {
+			bool clicked = this.get();
+			int start = this.format.IndexOf('<');
+			int mid = this.format.IndexOf('|', start + 1);
+			int end = this.format.IndexOf('>', mid + 1);
+
+			if (start == -1 || mid == -1 || end == -1) {
+				this.Text = this.format;
+				return;
+			}
+
+			string trueText = this.format[(start + 1)..mid];
+			string falseText = this.format[(mid + 1)..end];
+
+			this.Text = this.format[..start] + (clicked ? trueText : falseText) + this.format[(end + 1)..];
 		}
 	}
 

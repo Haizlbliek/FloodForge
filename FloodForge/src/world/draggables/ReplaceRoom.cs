@@ -9,7 +9,7 @@ public class ReplaceRoom : MapDraggable {
 	public Room replacedRoom;
 	public Condition condition;
 	public bool setHidden = false;
-	public bool IsHidden => this.setHidden && !Input.Pressed(Keys.ShowHiddenReplaceRooms);
+	public bool IsHidden => this.setHidden && !Input.Pressed(Keybind.ShowHiddenReplaceRooms);
 
 	public bool hasHadPositionSet = false;
 
@@ -117,6 +117,8 @@ public class ReplaceRoom : MapDraggable {
 		}
 
 		Program.gl.Disable(EnableCap.Blend);
+
+		this.replacingRoom.DrawName(renderedPosition);
 	}
 
 	public void DrawReplaceRoomShortcuts(Vector2 renderedPosition) {
@@ -159,7 +161,7 @@ public class ReplaceRoom : MapDraggable {
 
 			// Draws shortcutpath if either the associated exit or connection is hovered over.
 			bool shouldBeHighlighted = (thisRoomExitHovered || connectionFound && this.replacedRoom.connections[getConnectionIndex].Hovered) && WorldWindow.hoveredShortcutEntrance == -1;
-			if (shouldBeHighlighted || Input.Pressed(Keys.ShowShortcuts)) {
+			if (shouldBeHighlighted || Input.Pressed(Keybind.ShowShortcuts)) {
 				if (this.replacingRoom.roomExitPaths.TryGetValue(this.replacingRoom.roomExits[i], out Room.RoomConnection result)) {
 					Room.DrawRoomPath(renderedPosition, result, thisRoomExitHovered, shouldBeHighlighted);
 				}
@@ -207,7 +209,7 @@ public class ReplaceRoom : MapDraggable {
 
 					// Draws shortcutpath if the connection is hovered over. (since a roomexit isn't related to this entrance
 					// (otherwise it'd have been drawn with the roomExits), there is no exit to hover over that should highlight this shortcut entrance)
-					if (thisShortcutEntranceHovered || Input.Pressed(Keys.ShowShortcuts)) {
+					if (thisShortcutEntranceHovered || Input.Pressed(Keybind.ShowShortcuts)) {
 						Room.DrawRoomPath(renderedPosition, value.connection, thisShortcutEntranceHovered, thisShortcutEntranceHovered);
 					}
 				}

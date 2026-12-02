@@ -1,0 +1,5 @@
+[LikesOutside]
+DrillCrab
+
+[LikesInside]
+GrappleSnake

@@ -34,5 +34,12 @@ public class RoomData {
 	public class Camera {
 		public Vector2 position;
 		public Vector2[] angles = [ Vector2.Zero, Vector2.Zero, Vector2.Zero, Vector2.Zero ];
+
+		public Camera Clone() {
+			return new Camera() {
+				position = this.position,
+				angles = [..this.angles],
+			};
+		}
 	}
 }

@@ -259,7 +259,7 @@ public abstract class ConnectionVisual {
 			if (!aVisible && !bVisible || Settings.ConnectionOpacity < 0.01f)
 				return;
 
-			bool hovered = this.Hovered || Input.Pressed(Keys.HighlightConnections);
+			bool hovered = this.Hovered || Input.Pressed(Keybind.HighlightConnections);
 
 			bool fadeMiddle = aVisible && bVisible && !this.ConnectionVisible;
 
