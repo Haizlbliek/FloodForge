@@ -10,14 +10,15 @@ using static FloodForge.Main;
 namespace FloodForge.Droplet;
 
 public static class DropletWindow {
+	private static bool showObjects;
+	private static bool showMousePosition;
+
 	public static readonly DropletMenuItems menuItems = new DropletMenuItems();
 	// REVIEW - edit ChangeHistory so that two separate methods exist, Register & Apply, so that it's clear within code that these differ in function
 	// since in droplet the change isn't actually applied, it's only registered that something has happened
 	public static readonly ChangeHistory dropletHistory = new ChangeHistory(RedoChangeOnApply: false);
 
 	private static Texture GeometryTexture = null!;
-	private static bool showObjects;
-	private static bool showMousePosition = false;
 	public static bool showResize;
 	public static Vector2i resizeSize;
 	public static Vector2i resizeOffset;
@@ -29,8 +30,8 @@ public static class DropletWindow {
 		Camera,
 	}
 	private static readonly string[] TabNames = [ "Environment", "Geometry", "Cameras" ];
-	public const float sidebarWidth = 0.41f;
-	public const float topbarHeight = 0.12f;
+	public const float sideBarWidth = 0.41f;
+	public const float topBarHeight = 0.12f;
 
 	private enum GeometryTool {
 		Wall,
@@ -141,8 +142,8 @@ public static class DropletWindow {
 			cameraPanningBlocked = false;
 		}
 
-		targetCameraPan.x = Mathf.Clamp(targetCameraPan.x, -(Main.screenBounds.x - sidebarWidth) * cameraScale, Main.screenBounds.x * cameraScale + Room.width);
-		targetCameraPan.y = Mathf.Clamp(targetCameraPan.y, -(Main.screenBounds.y - topbarHeight) * cameraScale - Room.height, Main.screenBounds.y * cameraScale);
+		targetCameraPan.x = Mathf.Clamp(targetCameraPan.x, -(Main.screenBounds.x - sideBarWidth) * cameraScale, Main.screenBounds.x * cameraScale + Room.width);
+		targetCameraPan.y = Mathf.Clamp(targetCameraPan.y, -(Main.screenBounds.y - topBarHeight) * cameraScale - Room.height, Main.screenBounds.y * cameraScale);
 
 		cameraOffset += (targetCameraPan - cameraOffset) * (1f - MathF.Pow(1f - Settings.CameraPanSpeed, Program.Delta * 60f));
 	}
@@ -711,7 +712,7 @@ public static class DropletWindow {
 	}
 
 	// REVIEW - create a more streamlined version of this?
-	// TODO - find a way to have the shortcutdots not draw as solid squares
+	// TODO - find a way to have the shortcut dots not draw as solid squares
 	private static void DrawSelection() {
 		Vector2i pasteStart = selectionStart + currentDragged;
 		Vector2i pasteEnd = selectionEnd + currentDragged + Vector2i.One;
@@ -1392,7 +1393,7 @@ public static class DropletWindow {
 			-Mathf.CeilToInt(Mouse.Y * cameraScale + cameraOffset.y)
 		);
 
-		blockMouse = Mouse.Y >= Main.screenBounds.y - topbarHeight || Mouse.X >= Main.screenBounds.x - sidebarWidth || Mouse.Disabled;
+		blockMouse = Mouse.Y >= Main.screenBounds.y - topBarHeight || Mouse.X >= Main.screenBounds.x - sideBarWidth || Mouse.Disabled;
 
 		if (currentTab == EditorTab.Details) {
 			UpdateDetailsTab();
@@ -1413,7 +1414,7 @@ public static class DropletWindow {
 		Immediate.LoadIdentity();
 		Immediate.Ortho(-1f * Main.screenBounds.x, 1f * Main.screenBounds.x, -1f * Main.screenBounds.y, 1f * Main.screenBounds.y, 0f, 1f);
 
-		Rect sidebar = new Rect(Main.screenBounds.x - sidebarWidth, Main.screenBounds.y - topbarHeight, Main.screenBounds.x, -Main.screenBounds.y);
+		Rect sidebar = new Rect(Main.screenBounds.x - sideBarWidth, Main.screenBounds.y - topBarHeight, Main.screenBounds.x, -Main.screenBounds.y);
 		Immediate.Color(Themes.Popup);
 		UI.FillRect(sidebar);
 		Immediate.Color(Themes.Border);
@@ -1449,7 +1450,7 @@ public static class DropletWindow {
 			if (UI.CheckBox(Rect.FromSize(sidebar.x0 + 0.01f, sidebar.y1 - 0.06f, 0.05f, 0.05f), ref Room.data.enclosedRoom)) 
 				dropletHistory.Apply(new VariableChange<bool>(!Room.data.enclosedRoom, Room.data.enclosedRoom, b => Room.data.enclosedRoom = b));
 
-			if (UI.CheckBox(Rect.FromSize(sidebar.x0 + 0.01f, sidebar.y1 - topbarHeight, 0.05f, 0.05f), ref hasWater))
+			if (UI.CheckBox(Rect.FromSize(sidebar.x0 + 0.01f, sidebar.y1 - topBarHeight, 0.05f, 0.05f), ref hasWater))
 				dropletHistory.Apply(new VariableChange<int>(Room.data.waterHeight, hasWater ? Room.height / 2 : -1, h => {
 					Room.data.waterHeight = h;
 					Room.visuals.waterNeedsRefresh = true;
@@ -1502,13 +1503,13 @@ public static class DropletWindow {
 			}
 		}
 
-		Rect tabPositions = new Rect(-Main.screenBounds.x, Main.screenBounds.y - 0.06f, Main.screenBounds.x, Main.screenBounds.y - topbarHeight);
+		Rect tabPositions = new Rect(-Main.screenBounds.x, Main.screenBounds.y - 0.06f, Main.screenBounds.x, Main.screenBounds.y - topBarHeight);
 		Immediate.Color(Themes.Popup);
 		UI.FillRect(tabPositions);
 		Immediate.Color(Themes.Border);
 		UI.Line(tabPositions.x0, tabPositions.y0, tabPositions.x1, tabPositions.y0);
 
-		Vector2 tabPosition = new Vector2(-Main.screenBounds.x + 0.01f, Main.screenBounds.y - topbarHeight);
+		Vector2 tabPosition = new Vector2(-Main.screenBounds.x + 0.01f, Main.screenBounds.y - topBarHeight);
 		float tabHeight = 0.05f;
 		for (int i = 0; i < 3; i++) {
 			float tabWidth = MathF.Max(0.15f, UI.font.Measure(TabNames[i], 0.03f).x + 0.04f);
@@ -2268,17 +2269,11 @@ public static class DropletWindow {
 
 
 				new Dropdown("View", [
-					new Button("Show Objects", b => {
-						showObjects = !showObjects;
-						b.Text = showObjects ? "Hide objects" : "Show objects";
-					}) { preventClose = true },
+					new ToggleButton("Objects: <Shown|Hidden>", () => showObjects, s => showObjects = s),
 
-					new Button("Show Position", b => {
-						showMousePosition = !showMousePosition;
-						b.Text = showMousePosition ? "Hide Position" : "Show Position";
-					}, button => {
+					new ToggleButton("Position: <Shown|Hidden>", () => showMousePosition, s => showMousePosition = s, button => {
 						return currentTab == EditorTab.Geometry;
-					}) { preventClose = true },
+					}),
 				]),
 
 				new Button("Exit Droplet", b =>{

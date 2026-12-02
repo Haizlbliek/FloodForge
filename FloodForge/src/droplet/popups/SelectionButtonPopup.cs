@@ -46,7 +46,7 @@ public class SelectionButtonPopup : Popup {
 			Program.gl.StencilMask(0x00);
 		}
 		Program.gl.Enable(EnableCap.ScissorTest);
-		Rect roomViewBounds = new Rect(-Main.screenBounds.x, -Main.screenBounds.y, Main.screenBounds.x - DropletWindow.sidebarWidth, Main.screenBounds.y - DropletWindow.topbarHeight);
+		Rect roomViewBounds = new Rect(-Main.screenBounds.x, -Main.screenBounds.y, Main.screenBounds.x - DropletWindow.sideBarWidth, Main.screenBounds.y - DropletWindow.topBarHeight);
 		UI.ScissorRect(roomViewBounds);
 		bool mouseInWindow = roomViewBounds.Inside(Mouse.X, Mouse.Y);
 		this.hoverText = "";

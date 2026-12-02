@@ -15,8 +15,7 @@ internal static partial class Regexs {
 }
 
 public static class WorldWindow {
-	private static readonly WorldMenuItems menuItems = new WorldMenuItems();
-
+	private static bool SnapToGrid = true;
 	public static bool VisibleAxisLines { get; private set; } = true;
 	public static bool VisibleDevItems { get; private set; } = false;
 	public static bool VisibleCreatures { get; private set; } = true;
@@ -28,6 +27,8 @@ public static class WorldWindow {
 	public static RoomPosition PositionType { get; private set; } = RoomPosition.Canon;
 	public static RoomColors ColorType { get; private set; } = RoomColors.None;
 	public static readonly bool[] VisibleLayers = [true, true, true];
+
+	private static readonly WorldMenuItems menuItems = new WorldMenuItems();
 
 	public static Timeline VisibleTimeline = new();
 	public static bool setNewConnectionTimeline = false;
@@ -87,7 +88,6 @@ public static class WorldWindow {
 	public static List<ReplaceRoom> replaceRooms = [];
 	public static List<Room> replaceReferenceRooms = [];
 
-	private static bool SnapToGrid = true;
 	private static bool doGridSnap;
 	public static bool placingRoom = false;
 	public static RoomPlacementVisualiser roomPlacementVisualiser = new RoomPlacementVisualiser();
@@ -2252,50 +2252,23 @@ public static class WorldWindow {
 						}
 					),
 
-					new Button("Grid Snap: Enabled", button => {
-						SnapToGrid = !SnapToGrid;
-						button.Text = SnapToGrid ? "Grid Snap: Enabled" : "Grid Snap: Disabled";
-					}, button => { return WorldWindow.ValidRegionLoaded; }) { preventClose = true },
+					new ToggleButton("Grid Snap: <Enabled|Disabled>", () => SnapToGrid, s => SnapToGrid = s, _ => WorldWindow.ValidRegionLoaded),
 
-					new Button("Axis Lines: Shown", button => {
-						VisibleAxisLines = !VisibleAxisLines;
-						button.Text = VisibleAxisLines ? "Axis Lines: Shown" : "Axis Lines: Hidden";
-					}, button => { return WorldWindow.ValidRegionLoaded; }) { preventClose = true },
+					new ToggleButton("Axis Lines: <Shown|Hidden>", () => VisibleAxisLines, s => VisibleAxisLines = s, _ => WorldWindow.ValidRegionLoaded),
 
-					new Button("Dev Items: Hidden", button => {
-						VisibleDevItems = !VisibleDevItems;
-						button.Text = VisibleDevItems ? "Dev Items: Shown" : "Dev Items: Hidden";
-					}, button => { return WorldWindow.ValidRegionLoaded; }) { preventClose = true },
+					new ToggleButton("Dev Items: <Shown|Hidden>", () => VisibleDevItems, s => VisibleDevItems = s, _ => WorldWindow.ValidRegionLoaded),
 
-					new Button("Creatures: Shown", button => {
-						VisibleCreatures = !VisibleCreatures;
-						button.Text = VisibleCreatures ? "Creatures: Shown" : "Creatures: Hidden";
-					}, button => { return WorldWindow.ValidRegionLoaded; }) { preventClose = true },
+					new ToggleButton("Creatures: <Shown|Hidden>", () => VisibleCreatures, s => VisibleCreatures = s, _ => WorldWindow.ValidRegionLoaded),
 
-					new Button("Timeline icons: Shown", button => {
-						VisibleTimelineIcons = !VisibleTimelineIcons;
-						button.Text = VisibleTimelineIcons ? "Timeline icons: Shown" : "Timeline icons: Hidden";
-					}, button => { return WorldWindow.ValidRegionLoaded; }) { preventClose = true },
+					new ToggleButton("Timeline Icons: <Shown|Hidden>", () => VisibleTimelineIcons, s => VisibleTimelineIcons = s, _ => WorldWindow.ValidRegionLoaded),
 
-					new Button("Tag icons: Shown", button => {
-						VisibleTagIcons = !VisibleTagIcons;
-						button.Text = VisibleTagIcons ? "Tags icons: Shown" : "Tags icons: Hidden";
-					}, button => { return WorldWindow.ValidRegionLoaded; }) { preventClose = true },
+					new ToggleButton("Tag Icons: <Shown|Hidden>", () => VisibleTagIcons, s => VisibleTagIcons = s, _ => WorldWindow.ValidRegionLoaded),
 
-					new Button("Node Indices: Hidden", button => {
-						VisibleNodeIndices = !VisibleNodeIndices;
-						button.Text = VisibleNodeIndices ? "Node Indices: Shown" : "Node Indices: Hidden";
-					}, button => { return WorldWindow.ValidRegionLoaded; }) { preventClose = true },
+					new ToggleButton("Node Indices: <Shown|Hidden>", () => VisibleNodeIndices, s => VisibleNodeIndices = s, _ => WorldWindow.ValidRegionLoaded),
 
-					new Button("ReplaceRooms: Shown", button => {
-						VisibleReplaceRooms = !VisibleReplaceRooms;
-						button.Text = VisibleReplaceRooms ? "ReplaceRooms: Shown" : "ReplaceRooms: Hidden";
-					}, button => { return WorldWindow.ValidRegionLoaded; }) { preventClose = true },
+					new ToggleButton("Replace Rooms: <Shown|Hidden>", () => VisibleReplaceRooms, s => VisibleReplaceRooms = s, _ => WorldWindow.ValidRegionLoaded),
 
-					new Button("Room names: Shown", button => {
-						VisibleRoomNames = !VisibleRoomNames;
-						button.Text = VisibleRoomNames ? "Room names: Shown" : "Room names: Hidden";
-					}, button => { return WorldWindow.ValidRegionLoaded; }) { preventClose = true },
+					new ToggleButton("Room names: <Shown|Hidden>", () => VisibleRoomNames, s => VisibleRoomNames = s, _ => WorldWindow.ValidRegionLoaded),
 
 					new Button("Canon", button => {
 						if (PositionType == RoomPosition.Canon) {
@@ -2403,7 +2376,7 @@ public static class WorldWindow {
 			}
 
 			protected override void CalculateSize() {
-				Vector2 size = UI.font.Measure(this.text, 0.03f);
+				Vector2 size = UI.font.Measure(this.Text, 0.03f);
 				this.Size = Vector2.One * Math.Max(size.x, size.y);
 			}
 		}
