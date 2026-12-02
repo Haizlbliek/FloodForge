@@ -54,7 +54,7 @@ public class SplashArtPopup : Popup {
 		}));
 #endif
 
-		this.tip = Tips.GetRandomTip();
+		this.tip = Tips.GetTip();
 	}
 
 	private void RemoveUpdateButtons() {
@@ -231,7 +231,7 @@ public class SplashArtPopup : Popup {
 
 		bool tipHovered = new Rect(-0.9f, -0.65f, 0.9f, -0.61f).Inside(Mouse.Pos);
 		if (tipHovered && Mouse.JustLeft) {
-			this.tip = Tips.GetRandomTip();
+			this.tip = Tips.GetTip(!Input.ModifiersPressed(Input.Modifier.Shift));
 		}
 
 		if (tipHovered) {
