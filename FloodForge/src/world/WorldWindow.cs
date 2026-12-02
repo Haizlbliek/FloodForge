@@ -2005,12 +2005,9 @@ public static class WorldWindow {
 	public class WorldMenuItems : MenuItems {
 		private static event Action<Timeline>? UpdateVisibleTimeline;
 		private static void ExportButton() {
-			WorldExporter.ExportFinished = false;
-
 			if (!Settings.UpdateRegionFiles) {
-				if (!Directory.Exists("worlds")) {
+				if (!Directory.Exists("worlds"))
 					Directory.CreateDirectory("worlds");
-				}
 				WorldWindow.region.exportFolderPath = PathUtil.FindOrAssumeDirectory("worlds", WorldWindow.region.acronym);
 				WorldWindow.region.exportRoomsPath = PathUtil.FindOrAssumeDirectory("worlds", $"{WorldWindow.region.acronym}-rooms");
 				Logger.Info($"Special exporting to directory: {WorldWindow.region.exportFolderPath}");
@@ -2052,6 +2049,7 @@ public static class WorldWindow {
 		}
 
 		public static void ExportMap() {
+			WorldExporter.ExportFinished = false;
 			bool regionNameChanged = WorldWindow.region.OldAcronym != WorldWindow.region.acronym;
 			if (regionNameChanged) {
 				string exportFolderParent = PathUtil.Parent(WorldWindow.region.exportFolderPath);
@@ -2110,7 +2108,7 @@ public static class WorldWindow {
 					PopupManager.Add(new AcronymPopup((acronym) => {
 							WorldWindow.Reset();
 							WorldWindow.importIncomplete = false;
-							WorldWindow.region.offscreenDen = new OffscreenRoom("offscreenden" + acronym.ToLowerInvariant(), "OffscreenDen" + acronym.ToUpperInvariant());
+							WorldWindow.region.offscreenDen = new OffscreenRoom("offscreenden" + acronym, "OffScreenDen_" + acronym);
 							WorldWindow.region.rooms.Add(WorldWindow.region.offscreenDen);
 							WorldWindow.region.acronym = acronym;
 						})
