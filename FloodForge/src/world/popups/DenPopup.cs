@@ -103,7 +103,7 @@ public class DenPopup : Popup {
 			newCreature.count = 0;
 		}
 		else if (newCreature.type == creatureType || creatureType == "UNKNOWN") {
-			if (Input.Pressed(Keys.DecrementSwap)) {
+			if (Input.Pressed(Keybind.DecrementSwap)) {
 				newCreature.count--;
 				if (newCreature.count <= 0) {
 					newCreature.type = "";

@@ -66,7 +66,7 @@ public class SelectionButtonPopup : Popup {
 			this.copyButton = new UVRect(this.bounds.x0 + 0.07f, this.bounds.y0 + 0.01f, this.bounds.x0 + 0.12f, this.bounds.y1 - 0.01f).AtlasUV("Page");
 			UI.ButtonResponse copyResponse = UI.TextureButton(this.copyButton, new(){ disabled = !mouseInWindow });
 			if (mouseInWindow) {
-				if (copyResponse.clicked || Input.JustPressed(Keys.Copy)) {
+				if (copyResponse.clicked || Input.JustPressed(Keybind.Copy)) {
 					DropletWindow.selectionModificationMode = DropletWindow.SelectionModificationMode.Copy;
 					DropletWindow.InitiateSelectionMove();
 				}
@@ -78,7 +78,7 @@ public class SelectionButtonPopup : Popup {
 			this.cutButton = new UVRect(this.bounds.x0 + 0.13f, this.bounds.y0 + 0.01f, this.bounds.x0 + 0.18f, this.bounds.y1 - 0.01f).AtlasUV("ArrowUp");
 			UI.ButtonResponse cutResponse = UI.TextureButton(this.cutButton, new(){ disabled = !mouseInWindow });
 			if (mouseInWindow) {
-				if (cutResponse.clicked || Input.JustPressed(Keys.Cut)) {
+				if (cutResponse.clicked || Input.JustPressed(Keybind.Cut)) {
 					DropletWindow.selectionModificationMode = DropletWindow.SelectionModificationMode.Cut;
 					DropletWindow.InitiateSelectionMove();
 				}
@@ -91,7 +91,7 @@ public class SelectionButtonPopup : Popup {
 			this.pasteButton = new UVRect(this.bounds.x0 + 0.07f, this.bounds.y0 + 0.01f, this.bounds.x0 + 0.12f, this.bounds.y1 - 0.01f).AtlasUV("ArrowDown");
 			UI.ButtonResponse pasteResponse = UI.TextureButton(this.pasteButton, new(){ disabled = !mouseInWindow });
 			if (mouseInWindow) {
-				if (pasteResponse.clicked || Input.JustPressed(Keys.Paste)) {
+				if (pasteResponse.clicked || Input.JustPressed(Keybind.Paste)) {
 					DropletWindow.FinaliseSelection();
 					this.Close();
 				}

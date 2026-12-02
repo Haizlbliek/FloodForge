@@ -178,12 +178,12 @@ public static class Main {
 
 		PopupManager.Cleanup();
 
-		if (Input.JustPressed(Keys.ToggleFullscreen)) {
+		if (Input.JustPressed(Keybind.ToggleFullscreen)) {
 			fullscreen = !fullscreen;
 			Program.window.WindowState = fullscreen ? Silk.NET.Windowing.WindowState.Fullscreen : Silk.NET.Windowing.WindowState.Normal;
 		}
 		
-		if (Input.JustPressed(Keys.ToggleDevTools)) {
+		if (Input.JustPressed(Keybind.ToggleDevTools)) {
 			// TODO - split log and profiler into separate keybinds
 			if (Profiler.profilerMode == Profiler.ProfilerMode.disabled) {
 				if (Input.ModifiersPressed(Input.Modifier.Shift))
@@ -195,7 +195,7 @@ public static class Main {
 				Profiler.profilerMode = Profiler.ProfilerMode.disabled;
 		}
 
-		if (Input.JustPressed(Keys.Cancel)) {
+		if (Input.JustPressed(Keybind.Cancel)) {
 			if (PopupManager.Windows.Count > 0) {
 				PopupManager.Windows.Last().Reject();
 			}
@@ -214,7 +214,7 @@ public static class Main {
 			}
 		}
 
-		if (Input.JustPressed(Keys.Accept)) {
+		if (Input.JustPressed(Keybind.Accept)) {
 			if (PopupManager.Windows.Count > 0) {
 				PopupManager.Windows.Last().Accept();
 			}

@@ -24,34 +24,42 @@ public static class DropletWindow {
 	public static Vector2i resizeOffset;
 	public static Room Room { get; private set; } = null!;
 
-	private enum EditorTab {
-		Details,
-		Geometry,
-		Camera,
+	private class EditorTab : ExtEnum<EditorTab> {
+		public static readonly EditorTab Details = Register("Environment");
+		public static readonly EditorTab Geometry = Register("Geometry");
+		public static readonly EditorTab Camera = Register("Camera");
+
+		public EditorTab(string id, bool register = false) : base(id, register) {
+		}
 	}
-	private static readonly string[] TabNames = [ "Environment", "Geometry", "Cameras" ];
 	public const float sideBarWidth = 0.41f;
 	public const float topBarHeight = 0.12f;
 
-	private enum GeometryTool {
-		Wall,
-		Slope,
-		Platform,
-		BackgroundWall,
-		HorizontalPole,
-		VerticalPole,
-		Spear,
-		Rock,
-		Shortcut,
-		RoomExit,
-		CreatureDen,
-		WackAMoleHole,
-		ScavengerDen,
-		GarbageWorm,
-		Wormgrass,
-		BatflyHive,
+	private class GeometryTool : ExtEnum<GeometryTool> {
+		public Vector2i uv;
+
+		public static readonly GeometryTool Wall           = new("Wall",              new Vector2i(4, 0), register: true);
+		public static readonly GeometryTool Slope          = new("Slope",             new Vector2i(5, 0), register: true);
+		public static readonly GeometryTool Platform       = new("Platform",          new Vector2i(6, 0), register: true);
+		public static readonly GeometryTool BackgroundWall = new("Background Wall",   new Vector2i(7, 0), register: true);
+		public static readonly GeometryTool HorizontalPole = new("Horizontal Pole",   new Vector2i(4, 1), register: true);
+		public static readonly GeometryTool VerticalPole   = new("Vertical Pole",     new Vector2i(5, 1), register: true);
+		public static readonly GeometryTool Spear          = new("Spear",             new Vector2i(0, 2), register: true);
+		public static readonly GeometryTool Rock           = new("Rock",              new Vector2i(1, 2), register: true);
+		public static readonly GeometryTool Shortcut       = new("Shortcut",          new Vector2i(6, 1), register: true);
+		public static readonly GeometryTool RoomExit       = new("Room Exit",         new Vector2i(0, 3), register: true);
+		public static readonly GeometryTool CreatureDen    = new("Creature Den",      new Vector2i(1, 3), register: true);
+		public static readonly GeometryTool WackAMoleHole  = new("Wack-a-Mole Hole",  new Vector2i(2, 3), register: true);
+		public static readonly GeometryTool ScavengerDen   = new("Scavenger Den",     new Vector2i(3, 3), register: true);
+		public static readonly GeometryTool GarbageWorm    = new("Garbage Worm Hole", new Vector2i(2, 1), register: true);
+		public static readonly GeometryTool Wormgrass      = new("Wormgrass",         new Vector2i(2, 2), register: true);
+		public static readonly GeometryTool BatflyHive     = new("Batfly Hive",       new Vector2i(3, 2), register: true);
+		public static readonly GeometryTool Waterfall      = new("Waterfall",         new Vector2i(3, 1), register: true);
+
+		public GeometryTool(string id, Vector2i uv, bool register = false) : base(id, register) {
+			this.uv = uv;
+		}
 	}
-	private static readonly string[] GeometryToolNames = [ "Wall", "Slope", "Platform", "Background Wall", "Horizontal Pole", "Vertical Pole", "Spear", "Rock", "Shortcut", "Room Exit", "Creature Den", "Wack a Mole Hole", "Scavenger Den", "Garbage Worm", "Wormgrass", "Batfly Hive" ];
 
 	private static Vector2 transformedMouse;
 	private static Rect roomRect;
@@ -59,7 +67,7 @@ public static class DropletWindow {
 	private static Vector2i lastMouseTile;
 	private static bool blockMouse;
 
-	private static EditorTab currentTab;
+	private static EditorTab currentTab = EditorTab.Details;
 	private static GeometryTool selectedTool = GeometryTool.Wall;
 
 	private static RoomData.Camera? selectedCamera;
@@ -227,7 +235,7 @@ public static class DropletWindow {
 		else {
 			trashCanState = 0;
 
-			if (!blockMouse && Input.Pressed(Keys.SetWaterLevel) && Room.data.waterHeight != -1) {
+			if (!blockMouse && Input.Pressed(Keybind.SetWaterLevel) && Room.data.waterHeight != -1) {
 				int oldHeight = Room.data.waterHeight;
 				Room.data.waterHeight = Room.height - mouseTile.y - 1;
 				if (Room.data.waterHeight < 0) Room.data.waterHeight = 0;
@@ -263,7 +271,7 @@ public static class DropletWindow {
 	}
 
 	private static void VerifyShortcut(int x, int y) {
-		if ((Room.GetTile(x, y) & 128) == 0) return;
+		if ((Room.GetTile(x, y) & Room.FLAG_SHORTCUT) == 0) return;
 
 		bool shortcutEntrance = false;
 		if (
@@ -275,10 +283,10 @@ public static class DropletWindow {
 			dir += ShortcutAir(Room.GetTile(x + 1, y)) ? 2 : 0;
 			dir += ShortcutAir(Room.GetTile(x, y - 1)) ? 4 : 0;
 			dir += ShortcutAir(Room.GetTile(x, y + 1)) ? 8 : 0;
-			dir += ((Room.GetTile(x - 1, y) & 128) > 0) ? 16 : 0;
-			dir += ((Room.GetTile(x + 1, y) & 128) > 0) ? 32 : 0;
-			dir += ((Room.GetTile(x, y - 1) & 128) > 0) ? 64 : 0;
-			dir += ((Room.GetTile(x, y + 1) & 128) > 0) ? 128 : 0;
+			dir += ((Room.GetTile(x - 1, y) & Room.FLAG_SHORTCUT) > 0) ? 16 : 0;
+			dir += ((Room.GetTile(x + 1, y) & Room.FLAG_SHORTCUT) > 0) ? 32 : 0;
+			dir += ((Room.GetTile(x, y - 1) & Room.FLAG_SHORTCUT) > 0) ? 64 : 0;
+			dir += ((Room.GetTile(x, y + 1) & Room.FLAG_SHORTCUT) > 0) ? 128 : 0;
 
 			if (dir == 1 + 32 || dir == 2 + 16 || dir == 4 + 128 || dir == 8 + 64) {
 				shortcutEntrance = true;
@@ -303,14 +311,14 @@ public static class DropletWindow {
 	public static void SetDenFlag(int x, int y, uint mask, bool remove) {
 		int index = x * Room.height + y;
 		bool hasFlag = (Room.geometry[index] & mask) != 0;
-		Room.geometry[index] &= ~12608u; // inverted mask of den tiles - TODO: expand this to other single-tile things (such as garbage worms)
+		Room.geometry[index] &= ~(Room.FLAG_ROOM_EXIT | Room.FLAG_DEN | Room.FLAG_SCAVENGER_DEN | Room.FLAG_WACK_A_MOLE_HOLE | Room.FLAG_GARBAGE_WORM_HOLE);
 
 		if (remove) {
-			if (!hasFlag) return;
-			Room.geometry[index] &= ~(mask | 128);
+			if (hasFlag)
+				Room.geometry[index] &= ~(mask | Room.FLAG_SHORTCUT);
 		}
 		else {
-			Room.geometry[index] |= mask | 128;
+			Room.geometry[index] |= mask | Room.FLAG_SHORTCUT;
 			VerifyShortcut(x, y);
 		}
 
@@ -325,9 +333,9 @@ public static class DropletWindow {
 
 		int geometryIndex = x * Room.height + y;
 		uint oldValue = Room.geometry[geometryIndex];
-		bool hasBackground = (oldValue & 512u) != 0;
+		bool hasBackground = (oldValue & Room.FLAG_BACKGROUND_SOLID) != 0;
 		if (selectedTool == GeometryTool.Wall) {
-			Room.geometry[geometryIndex] = right ? oldValue & 512u : oldValue | 513u;
+			Room.geometry[geometryIndex] = right ? oldValue & Room.FLAG_BACKGROUND_SOLID : oldValue | 1u;
 		}
 		else if (selectedTool == GeometryTool.Slope) {
 			if (right) {
@@ -352,34 +360,35 @@ public static class DropletWindow {
 				else if (bits == 2 + 8) type = 3;
 
 				if (type != 4) {
-					Room.geometry[geometryIndex] = (2 + 1024 * type) | (hasBackground ? 512u : 0u);
+					Room.geometry[geometryIndex] = (2 + Room.FLAG_SLOPE_1 * type) | (hasBackground ? Room.FLAG_BACKGROUND_SOLID : 0u);
 				}
 			}
 		}
-		else if (selectedTool == GeometryTool.Platform) Room.geometry[geometryIndex] = (right ? 0u : 3u) | (hasBackground ? 512u : 0u);
-		else if (selectedTool == GeometryTool.VerticalPole) SetFlag(x, y, 16, right);
-		else if (selectedTool == GeometryTool.HorizontalPole) SetFlag(x, y, 32, right);
-		else if (selectedTool == GeometryTool.BackgroundWall) SetFlag(x, y, 512, right);
-		else if (selectedTool == GeometryTool.RoomExit) SetDenFlag(x, y, 64, right);
-		else if (selectedTool == GeometryTool.CreatureDen) SetDenFlag(x, y, 256, right);
-		else if (selectedTool == GeometryTool.ScavengerDen) SetDenFlag(x, y, 4096, right);
-		else if (selectedTool == GeometryTool.WackAMoleHole) SetDenFlag(x, y, 8192, right);
-		else if (selectedTool == GeometryTool.GarbageWorm) SetFlag(x, y, 16384, right);
-		else if (selectedTool == GeometryTool.Wormgrass) SetFlag(x, y, 32768, right);
-		else if (selectedTool == GeometryTool.BatflyHive) SetFlag(x, y, 65536, right);
-		else if (selectedTool == GeometryTool.Rock) SetFlag(x, y, 262144, right);
-		else if (selectedTool == GeometryTool.Spear) SetFlag(x, y, 524288, right);
+		else if (selectedTool == GeometryTool.Platform) Room.geometry[geometryIndex] = (right ? 0u : 3u) | (hasBackground ? Room.FLAG_BACKGROUND_SOLID : 0u);
+		else if (selectedTool == GeometryTool.VerticalPole) SetFlag(x, y, Room.FLAG_VERTICAL_POLE, right);
+		else if (selectedTool == GeometryTool.HorizontalPole) SetFlag(x, y, Room.FLAG_HORIZONTAL_POLE, right);
+		else if (selectedTool == GeometryTool.BackgroundWall) SetFlag(x, y, Room.FLAG_BACKGROUND_SOLID, right);
+		else if (selectedTool == GeometryTool.RoomExit) SetDenFlag(x, y, Room.FLAG_ROOM_EXIT, right);
+		else if (selectedTool == GeometryTool.CreatureDen) SetDenFlag(x, y, Room.FLAG_DEN, right);
+		else if (selectedTool == GeometryTool.ScavengerDen) SetDenFlag(x, y, Room.FLAG_SCAVENGER_DEN, right);
+		else if (selectedTool == GeometryTool.WackAMoleHole) SetDenFlag(x, y, Room.FLAG_WACK_A_MOLE_HOLE, right);
+		else if (selectedTool == GeometryTool.GarbageWorm) SetFlag(x, y, Room.FLAG_GARBAGE_WORM_HOLE, right);
+		else if (selectedTool == GeometryTool.Wormgrass) SetFlag(x, y, Room.FLAG_WORMGRASS, right);
+		else if (selectedTool == GeometryTool.BatflyHive) SetFlag(x, y, Room.FLAG_BATFLY_HIVE, right);
+		else if (selectedTool == GeometryTool.Waterfall) SetFlag(x, y, Room.FLAG_WATERFALL, right);
+		else if (selectedTool == GeometryTool.Rock) SetFlag(x, y, Room.FLAG_ROCK, right);
+		else if (selectedTool == GeometryTool.Spear) SetFlag(x, y, Room.FLAG_SPEAR, right);
 		else if (selectedTool == GeometryTool.Shortcut) {
 			if (!right) {
-				Room.geometry[geometryIndex] |= 128;
+				Room.geometry[geometryIndex] |= Room.FLAG_SHORTCUT;
 				VerifyShortcut(x, y);
 				VerifyShortcut(x - 1, y);
 				VerifyShortcut(x + 1, y);
 				VerifyShortcut(x, y - 1);
 				VerifyShortcut(x, y + 1);
 			}
-			else if ((Room.geometry[geometryIndex] & 128) > 0) {
-				Room.geometry[geometryIndex] &= ~(64u | 128u | 256u | 4096u | 8192u);
+			else if ((Room.geometry[geometryIndex] & Room.FLAG_SHORTCUT) > 0) {
+				Room.geometry[geometryIndex] &= ~(Room.FLAG_ROOM_EXIT | Room.FLAG_SHORTCUT | Room.FLAG_DEN | Room.FLAG_SCAVENGER_DEN | Room.FLAG_WACK_A_MOLE_HOLE);
 				if ((Room.geometry[geometryIndex] % 16) == 4) {
 					Room.geometry[geometryIndex] = (Room.geometry[geometryIndex] & ~15u) | 1;
 				}
@@ -429,31 +438,40 @@ public static class DropletWindow {
 
 	private static void UpdateGeometryTab() {
 		if (!(Mouse.Left || Mouse.Right)) {
-			int tool = (int)selectedTool;
+			GeometryTool[] tools = [.. GeometryTool.All];
+			int count = tools.Length;
+			int tool = tools.IndexOf(selectedTool);
 
-			if (Input.JustPressed(Keys.TypeLeft)) {
-				tool = ((tool + 3) % 4) + (tool & 0b1100);
+			if (Input.JustPressed(Keybind.TypeLeft)) {
+				int rowStart = tool & ~3;
+				int rowCount = Math.Min(4, count - rowStart); 
+				tool = rowStart + (tool - rowStart + rowCount - 1) % rowCount;
 			}
 
-			if (Input.JustPressed(Keys.TypeRight)) {
-				tool = ((tool + 1) % 4) + (tool & 0b1100);
+			if (Input.JustPressed(Keybind.TypeRight)) {
+				int rowStart = tool & ~3;
+				int rowCount = Math.Min(4, count - rowStart);
+				tool = rowStart + (tool - rowStart + 1) % rowCount;
 			}
 
-			if (Input.JustPressed(Keys.TypeUp)) {
-				tool = (tool + 12) % 16;
+			if (Input.JustPressed(Keybind.TypeUp)) {
+				int col = tool & 3;
+				int maxInCol = ((count - 1 - col) & ~3) + col; 
+				tool = (tool >= 4) ? tool - 4 : maxInCol;
 			}
 
-			if (Input.JustPressed(Keys.TypeDown)) {
-				tool = (tool + 4) % 16;
+			if (Input.JustPressed(Keybind.TypeDown)) {
+				int col = tool & 3;
+				tool = (tool + 4 < count) ? tool + 4 : col;
 			}
 
-			if (Input.JustPressed(Keys.SelectionMode)) {
+			selectedTool = tools[tool];
+
+			if (Input.JustPressed(Keybind.SelectionMode)) {
 				if (drawingState == DrawingState.NoDrawing && selectionState == SelectionState.NotSelecting) {
 					selectionState = SelectionState.PressedCtrlE;
 				}
 			}
-
-			selectedTool = (GeometryTool)tool;
 		}
 
 		bool preventMouseInteraction = Mouse.Disabled || PopupManager.Windows.Any(x => x.InsideBoundsOrIncluder(Mouse.Pos)) || blockMouse;
@@ -511,15 +529,15 @@ public static class DropletWindow {
 				drawingState = Mouse.Left ? DrawingState.DrawingLineL : DrawingState.DrawingLineR;
 				drawStart = mouseTile;
 			}
-			else if ((selectedTool == GeometryTool.Wall || selectedTool == GeometryTool.BackgroundWall) && Input.Pressed(Keys.FloodFill) && (Mouse.JustLeft || Mouse.JustRight) && Room.Inside(mouseTile)) {
+			else if ((selectedTool == GeometryTool.Wall || selectedTool == GeometryTool.BackgroundWall) && Input.Pressed(Keybind.FloodFill) && (Mouse.JustLeft || Mouse.JustRight) && Room.Inside(mouseTile)) {
 				Stack<Vector2i> items = new Stack<Vector2i>();
 				HashSet<Vector2i> visited = [];
 
 				bool wall = selectedTool == GeometryTool.Wall;
-				uint setTo = Mouse.JustLeft ? (wall ? 1u : 512u) : 0u;
+				uint setTo = Mouse.JustLeft ? (wall ? 1u : Room.FLAG_BACKGROUND_SOLID) : 0u;
 				uint tileData = Room.GetTile(mouseTile.x, mouseTile.y);
 				uint geoType = tileData % 16;
-				bool geoBackground = (tileData & 512) > 0;
+				bool geoBackground = (tileData & Room.FLAG_BACKGROUND_SOLID) > 0;
 
 				dropletHistory.StartCollectingChanges([typeof(TileChange)]);
 				if (geoType == 1 || geoType == 0) {
@@ -534,13 +552,13 @@ public static class DropletWindow {
 
 						uint geo = Room.GetTile(tile);
 						uint currentType = geo % 16;
-						bool currentBackground = (geo & 512) > 0;
+						bool currentBackground = (geo & Room.FLAG_BACKGROUND_SOLID) > 0;
 
 						if (currentType != 1 && currentType != 0 && (!currentBackground | wall) && (currentType != 3 || wall)) continue;
 						if (currentType == 1 != solid || currentBackground != geoBackground) continue;
 
 						uint oldValue = Room.geometry[tile.x * Room.height + tile.y];
-						Room.geometry[tile.x * Room.height + tile.y] = (geo & ~((!wall) ? 512u : 15u)) | setTo;
+						Room.geometry[tile.x * Room.height + tile.y] = (geo & ~((!wall) ? Room.FLAG_BACKGROUND_SOLID : 15u)) | setTo;
 						dropletHistory.Apply(new TileChange(tile, oldValue, Room.geometry[tile.x * Room.height + tile.y]));
 
 						items.Push(new Vector2i(tile.x - 1, tile.y));
@@ -755,7 +773,7 @@ public static class DropletWindow {
 				}
 				// Slopes
 				else if ((geo % 16) == 2) {
-					uint type = (Room.GetTile(x, y) & (1024 + 2048)) / 1024;
+					uint type = (Room.GetTile(x, y) & (Room.FLAG_SLOPE_1 | Room.FLAG_SLOPE_2)) / Room.FLAG_SLOPE_1;
 					Immediate.Color(Themes.RoomSolid);
 					Immediate.Alpha(selectionAlpha);
 
@@ -804,7 +822,7 @@ public static class DropletWindow {
 					Immediate.Vertex(x0 + 0.4f, y1);
 				}
 				// Horizontal Poles
-				if ((geo & 32) > 0) {
+				if ((geo & Room.FLAG_HORIZONTAL_POLE) > 0) {
 					Immediate.Color(Themes.RoomPole);
 					Immediate.Alpha(selectionAlpha);
 					Immediate.Vertex(x0, y0 - 0.4f);
@@ -832,64 +850,69 @@ public static class DropletWindow {
 				if ((geo & 15) == 4) {
 					Immediate.Color(Themes.RoomShortcutRoom);
 					Immediate.Alpha(selectionAlpha);
-					if (((y < pasteEnd.y - 1 ? selectionGeometry[index + 1] : Room.GetTile(x, y + 1)) & 128) > 0)
+					if (((y < pasteEnd.y - 1 ? selectionGeometry[index + 1] : Room.GetTile(x, y + 1)) & Room.FLAG_SHORTCUT) > 0)
 						UI.FillRectNoCall(new UVRect(x0, y0, x1, y1).UV(0f, 0f, 0.125f, 0.125f));
-					else if (((x > pasteStart.x ? selectionGeometry[index - pasteHeight] : Room.GetTile(x - 1, y)) & 128) > 0)
+					else if (((x > pasteStart.x ? selectionGeometry[index - pasteHeight] : Room.GetTile(x - 1, y)) & Room.FLAG_SHORTCUT) > 0)
 						UI.FillRectNoCall(new UVRect(x0, y0, x1, y1).UV(0.125f, 0f, 0.25f, 0.125f));
-					else if (((x < pasteEnd.x - 1 ? selectionGeometry[index + pasteHeight] : Room.GetTile(x + 1, y)) & 128) > 0)
+					else if (((x < pasteEnd.x - 1 ? selectionGeometry[index + pasteHeight] : Room.GetTile(x + 1, y)) & Room.FLAG_SHORTCUT) > 0)
 						UI.FillRectNoCall(new UVRect(x0, y0, x1, y1).UV(0.25f, 0f, 0.375f, 0.125f));
-					else if (((y > pasteStart.y ? selectionGeometry[index - 1] : Room.GetTile(x, y - 1)) & 128) > 0)
+					else if (((y > pasteStart.y ? selectionGeometry[index - 1] : Room.GetTile(x, y - 1)) & Room.FLAG_SHORTCUT) > 0)
 						UI.FillRectNoCall(new UVRect(x0, y0, x1, y1).UV(0.375f, 0f, 0.5f, 0.125f));
 					else
 						UI.FillRectNoCall(new UVRect(x0, y0, x1, y1).UV(0.125f, 0.125f, 0.25f, 0.25f));
 				}
-				else if ((geo & 64) > 0) {
+				else if ((geo & Room.FLAG_ROOM_EXIT) > 0) {
 					Immediate.Color(Themes.RoomShortcutRoom);
 					Immediate.Alpha(selectionAlpha);
 					UI.FillRectNoCall(new UVRect(x0, y0, x1, y1).UV(0f, 0.375f, 0.125f, 0.5f));
 				}
-				else if ((geo & 128) > 0) {
+				else if ((geo & Room.FLAG_SHORTCUT) > 0) {
 					Immediate.Color(Themes.RoomShortcutDot);
 					Immediate.Alpha(selectionAlpha);
 					UI.FillRectNoCall(new UVRect(x0, y0, x1, y1).UV(0f, 0.125f, 0.125f, 0.25f));
 				}
 
-				if ((geo & 256) > 0) {
+				if ((geo & Room.FLAG_DEN) > 0) {
 					Immediate.Color(Themes.RoomShortcutDen);
 					Immediate.Alpha(selectionAlpha);
 					UI.FillRectNoCall(new UVRect(x0, y0, x1, y1).UV(0.125f, 0.375f, 0.25f, 0.5f));
 				}
-				if ((geo & 4096) > 0) {
+				if ((geo & Room.FLAG_SCAVENGER_DEN) > 0) {
 					Immediate.Color(Themes.RoomShortcutDen);
 					Immediate.Alpha(selectionAlpha);
 					UI.FillRectNoCall(new UVRect(x0, y0, x1, y1).UV(0.25f, 0.375f, 0.375f, 0.5f));
 				}
-				if ((geo & 8192) > 0) {
+				if ((geo & Room.FLAG_WACK_A_MOLE_HOLE) > 0) {
 					Immediate.Color(Themes.RoomShortcutDen);
 					Immediate.Alpha(selectionAlpha);
 					UI.FillRectNoCall(new UVRect(x0, y0, x1, y1).UV(0.375f, 0.375f, 0.5f, 0.5f));
 				}
-				if ((geo & 16384) > 0) {
+				if ((geo & Room.FLAG_GARBAGE_WORM_HOLE) > 0) {
 					Immediate.Color(Themes.RoomShortcutDot);
 					Immediate.Alpha(selectionAlpha);
 					UI.FillRectNoCall(new UVRect(x0, y0, x1, y1).UV(0.25f, 0.125f, 0.375f, 0.25f));
 				}
-				if ((geo & 32768) > 0) {
+				if ((geo & Room.FLAG_WORMGRASS) > 0) {
 					Immediate.Color(Themes.RoomShortcutDot);
 					Immediate.Alpha(selectionAlpha);
 					UI.FillRectNoCall(new UVRect(x0, y0, x1, y1).UV(0.25f, 0.25f, 0.375f, 0.375f));
 				}
-				if ((geo & 65536) > 0) {
+				if ((geo & Room.FLAG_BATFLY_HIVE) > 0) {
 					Immediate.Color(Themes.RoomShortcutDot);
 					Immediate.Alpha(selectionAlpha);
 					UI.FillRectNoCall(new UVRect(x0, y0, x1, y1).UV(0.375f, 0.25f, 0.5f, 0.375f));
 				}
-				if ((geo & 262144) > 0) {
+				if ((geo & Room.FLAG_WATERFALL) > 0) {
+					Immediate.Color(Themes.RoomShortcutDot);
+					Immediate.Alpha(selectionAlpha);
+					UI.FillRectNoCall(new UVRect(x0, y0, x1, y1).UV(0.375f, 0.125f, 0.5f, 0.25f));
+				}
+				if ((geo & Room.FLAG_ROCK) > 0) {
 					Immediate.Color(Themes.RoomShortcutDot);
 					Immediate.Alpha(selectionAlpha);
 					UI.FillRectNoCall(new UVRect(x0, y0, x1, y1).UV(0.125f, 0.25f, 0.25f, 0.375f));
 				}
-				if ((geo & 524288) > 0) {
+				if ((geo & Room.FLAG_SPEAR) > 0) {
 					Immediate.Color(Themes.RoomShortcutDot);
 					Immediate.Alpha(selectionAlpha);
 					UI.FillRectNoCall(new UVRect(x0, y0, x1, y1).UV(0f, 0.25f, 0.125f, 0.375f));
@@ -913,7 +936,7 @@ public static class DropletWindow {
 
 		if (dragging) {
 			angle = (transformedMouse - pos) / 4f;
-			if (!Input.Pressed(Keys.UnlockCameraAngles)) {
+			if (!Input.Pressed(Keybind.UnlockCameraAngles)) {
 				float len = angle.Length;
 				if (len > 1f) angle /= len;
 			}
@@ -1002,14 +1025,14 @@ public static class DropletWindow {
 			selectedCamera = null;
 		}
 
-		if (Input.JustPressed(Keys.AddCamera)) {
+		if (Input.JustPressed(Keybind.AddCamera)) {
 			Room.data.cameras.Add(new RoomData.Camera() {
 				position = (transformedMouse * Vector2.NegY - cameraSizeTiles * 0.5f) * 20f,
 			});
 			selectedCamera = Room.data.cameras[^1];
 		}
 
-		if (Input.JustPressed(Keys.Delete) && selectedCamera != null) {
+		if (Input.JustPressed(Keybind.Delete) && selectedCamera != null) {
 			if (Room.data.cameras.Count == 1) {
 				PopupManager.Add(new InfoPopup("Cannot delete last camera"));
 			}
@@ -1050,60 +1073,6 @@ public static class DropletWindow {
 		Program.gl.Disable(EnableCap.Blend);
 	}
 
-	private static void SetToolUv(ref UVRect rect, int tool) {
-		if (tool == 0) {
-			rect.UV(0.5f, 0.125f, 0.625f, 0.0f);
-		}
-		else if (tool == 1) {
-			rect.UV(0.625f, 0.125f, 0.75f, 0.0f);
-		}
-		else if (tool == 2) {
-			rect.UV(0.75f, 0.125f, 0.875f, 0.0f);
-		}
-		else if (tool == 3) {
-			rect.UV(0.875f, 0.125f, 1.0f, 0.0f);
-
-		}
-		else if (tool == 4) {
-			rect.UV(0.5f, 0.25f, 0.625f, 0.125f);
-		}
-		else if (tool == 5) {
-			rect.UV(0.625f, 0.25f, 0.75f, 0.125f);
-		}
-		else if (tool == 6) {
-			rect.UV(0.0f, 0.375f, 0.125f, 0.25f);
-		}
-		else if (tool == 7) {
-			rect.UV(0.125f, 0.375f, 0.25f, 0.25f);
-
-		}
-		else if (tool == 8) {
-			rect.UV(0.75f, 0.25f, 0.875f, 0.125f);
-		}
-		else if (tool == 9) {
-			rect.UV(0.0f, 0.5f, 0.125f, 0.375f);
-		}
-		else if (tool == 10) {
-			rect.UV(0.125f, 0.5f, 0.25f, 0.375f);
-		}
-		else if (tool == 11) {
-			rect.UV(0.375f, 0.5f, 0.5f, 0.375f);
-
-		}
-		else if (tool == 12) {
-			rect.UV(0.25f, 0.5f, 0.375f, 0.375f);
-		}
-		else if (tool == 13) {
-			rect.UV(0.25f, 0.25f, 0.375f, 0.125f);
-		}
-		else if (tool == 14) {
-			rect.UV(0.25f, 0.375f, 0.375f, 0.25f);
-		}
-		else if (tool == 15) {
-			rect.UV(0.375f, 0.375f, 0.5f, 0.25f);
-		}
-	}
-
 	private static void DrawGrid() {
 		float gridStep = MathF.Max(cameraScale / 32f, 1f);
 		gridStep = MathF.Pow(2, MathF.Ceiling(MathF.Log2(gridStep - 0.01f)));
@@ -1121,23 +1090,23 @@ public static class DropletWindow {
 	}
 
 	public static void Draw() {
-		if (Input.JustPressed(Keys.OpenTutorial)) {
+		if (Input.JustPressed(Keybind.OpenTutorial)) {
 			PopupManager.Add(new MarkdownPopup("docs/FloodForge-docs/docs/droplet.md"));
 		}
 
-		if (Input.JustPressed(Keys.Undo)) {
+		if (Input.JustPressed(Keybind.Undo)) {
 			dropletHistory.Undo();
 		}
-		if (Input.JustPressed(Keys.Redo)) {
+		if (Input.JustPressed(Keybind.Redo)) {
 			dropletHistory.Redo();
 		}
 
 		hoverText = "";
 
 		if (!Mouse.Left && !Mouse.Right) {
-			if (Input.JustPressed(Keys.Tab1)) { currentTab = EditorTab.Details;  selectionState = SelectionState.NotSelecting; }
-			if (Input.JustPressed(Keys.Tab2)) currentTab = EditorTab.Geometry;
-			if (Input.JustPressed(Keys.Tab3)) { currentTab = EditorTab.Camera;  selectionState = SelectionState.NotSelecting; }
+			if (Input.JustPressed(Keybind.Tab1)) { currentTab = EditorTab.Details;  selectionState = SelectionState.NotSelecting; }
+			if (Input.JustPressed(Keybind.Tab2)) currentTab = EditorTab.Geometry;
+			if (Input.JustPressed(Keybind.Tab3)) { currentTab = EditorTab.Camera;  selectionState = SelectionState.NotSelecting; }
 		}
 
 		UpdateCamera();
@@ -1186,7 +1155,7 @@ public static class DropletWindow {
 				float x1 = x0 + 1;
 				float y1 = y0 - 1;
 
-				if ((Room.GetTile(x, y) & 512) > 0) {
+				if ((Room.GetTile(x, y) & Room.FLAG_BACKGROUND_SOLID) > 0) {
 					Immediate.Vertex(x0, y0);
 					Immediate.Vertex(x1, y0);
 					Immediate.Vertex(x1, y1);
@@ -1229,7 +1198,7 @@ public static class DropletWindow {
 				}
 				// Slopes
 				else if ((geo % 16) == 2) {
-					uint type = (Room.GetTile(x, y) & (1024 + 2048)) / 1024;
+					uint type = (Room.GetTile(x, y) & (Room.FLAG_SLOPE_1 | Room.FLAG_SLOPE_2)) / Room.FLAG_SLOPE_1;
 					Immediate.Color(Themes.RoomSolid);
 
 					if (type == 0) {
@@ -1275,7 +1244,7 @@ public static class DropletWindow {
 					Immediate.Vertex(x0 + 0.4f, y1);
 				}
 				// Horizontal Poles
-				if ((geo & 32) > 0) {
+				if ((geo & Room.FLAG_HORIZONTAL_POLE) > 0) {
 					Immediate.Color(Themes.RoomPole);
 					Immediate.Vertex(x0, y0 - 0.4f);
 					Immediate.Vertex(x1, y0 - 0.4f);
@@ -1302,60 +1271,64 @@ public static class DropletWindow {
 
 				if ((geo & 15) == 4) {
 					Immediate.Color(Themes.RoomShortcutRoom);
-					if ((Room.GetTile(x, y + 1) & 128) > 0) {
+					if ((Room.GetTile(x, y + 1) & Room.FLAG_SHORTCUT) > 0) {
 						UI.FillRectNoCall(new UVRect(x0, y0, x1, y1).UV(0f, 0f, 0.125f, 0.125f));
 					}
-					else if ((Room.GetTile(x - 1, y) & 128) > 0) {
+					else if ((Room.GetTile(x - 1, y) & Room.FLAG_SHORTCUT) > 0) {
 						UI.FillRectNoCall(new UVRect(x0, y0, x1, y1).UV(0.125f, 0f, 0.25f, 0.125f));
 					}
-					else if ((Room.GetTile(x + 1, y) & 128) > 0) {
+					else if ((Room.GetTile(x + 1, y) & Room.FLAG_SHORTCUT) > 0) {
 						UI.FillRectNoCall(new UVRect(x0, y0, x1, y1).UV(0.25f, 0f, 0.375f, 0.125f));
 					}
-					else if ((Room.GetTile(x, y - 1) & 128) > 0) {
+					else if ((Room.GetTile(x, y - 1) & Room.FLAG_SHORTCUT) > 0) {
 						UI.FillRectNoCall(new UVRect(x0, y0, x1, y1).UV(0.375f, 0f, 0.5f, 0.125f));
 					}
 					else {
 						UI.FillRectNoCall(new UVRect(x0, y0, x1, y1).UV(0.125f, 0.125f, 0.25f, 0.25f));
 					}
 				}
-				else if ((geo & 64) > 0) {
+				else if ((geo & Room.FLAG_ROOM_EXIT) > 0) {
 					Immediate.Color(Themes.RoomShortcutRoom);
 					UI.FillRectNoCall(new UVRect(x0, y0, x1, y1).UV(0f, 0.375f, 0.125f, 0.5f));
 				}
-				else if ((geo & 128) > 0) {
+				else if ((geo & Room.FLAG_SHORTCUT) > 0) {
 					Immediate.Color(Themes.RoomShortcutDot);
 					UI.FillRectNoCall(new UVRect(x0, y0, x1, y1).UV(0f, 0.125f, 0.125f, 0.25f));
 				}
 
-				if ((geo & 256) > 0) {
+				if ((geo & Room.FLAG_DEN) > 0) {
 					Immediate.Color(Themes.RoomShortcutDen);
 					UI.FillRectNoCall(new UVRect(x0, y0, x1, y1).UV(0.125f, 0.375f, 0.25f, 0.5f));
 				}
-				if ((geo & 4096) > 0) {
+				if ((geo & Room.FLAG_SCAVENGER_DEN) > 0) {
 					Immediate.Color(Themes.RoomShortcutDen);
 					UI.FillRectNoCall(new UVRect(x0, y0, x1, y1).UV(0.25f, 0.375f, 0.375f, 0.5f));
 				}
-				if ((geo & 8192) > 0) {
+				if ((geo & Room.FLAG_WACK_A_MOLE_HOLE) > 0) {
 					Immediate.Color(Themes.RoomShortcutDen);
 					UI.FillRectNoCall(new UVRect(x0, y0, x1, y1).UV(0.375f, 0.375f, 0.5f, 0.5f));
 				}
-				if ((geo & 16384) > 0) {
+				if ((geo & Room.FLAG_GARBAGE_WORM_HOLE) > 0) {
 					Immediate.Color(Themes.RoomShortcutDot);
 					UI.FillRectNoCall(new UVRect(x0, y0, x1, y1).UV(0.25f, 0.125f, 0.375f, 0.25f));
 				}
-				if ((geo & 32768) > 0) {
+				if ((geo & Room.FLAG_WORMGRASS) > 0) {
 					Immediate.Color(Themes.RoomShortcutDot);
 					UI.FillRectNoCall(new UVRect(x0, y0, x1, y1).UV(0.25f, 0.25f, 0.375f, 0.375f));
 				}
-				if ((geo & 65536) > 0) {
+				if ((geo & Room.FLAG_BATFLY_HIVE) > 0) {
 					Immediate.Color(Themes.RoomShortcutDot);
 					UI.FillRectNoCall(new UVRect(x0, y0, x1, y1).UV(0.375f, 0.25f, 0.5f, 0.375f));
 				}
-				if ((geo & 262144) > 0) {
+				if ((geo & Room.FLAG_WATERFALL) > 0) {
+					Immediate.Color(Themes.RoomShortcutDot);
+					UI.FillRectNoCall(new UVRect(x0, y0, x1, y1).UV(0.375f, 0.125f, 0.5f, 0.25f));
+				}
+				if ((geo & Room.FLAG_ROCK) > 0) {
 					Immediate.Color(Themes.RoomShortcutDot);
 					UI.FillRectNoCall(new UVRect(x0, y0, x1, y1).UV(0.125f, 0.25f, 0.25f, 0.375f));
 				}
-				if ((geo & 524288) > 0) {
+				if ((geo & Room.FLAG_SPEAR) > 0) {
 					Immediate.Color(Themes.RoomShortcutDot);
 					UI.FillRectNoCall(new UVRect(x0, y0, x1, y1).UV(0f, 0.25f, 0.125f, 0.375f));
 				}
@@ -1421,27 +1394,29 @@ public static class DropletWindow {
 		UI.Line(sidebar.x0, sidebar.y0, sidebar.x0, sidebar.y1);
 
 		if (currentTab == EditorTab.Geometry) {
-			for (int y = 0; y < 4; y++) {
-				for (int x = 0; x < 4; x++) {
-					int i = x + y * 4;
-					UVRect toolRect = UVRect.FromSize(sidebar.x0 + 0.01f + x * 0.1f, sidebar.y1 - (y + 1) * 0.1f, 0.09f, 0.09f);
-					SetToolUv(ref toolRect, i);
+			GeometryTool[] tools = [.. GeometryTool.All];
 
-					bool selected = selectedTool == (GeometryTool)i;
-					UI.ButtonResponse response = UI.TextureButton(toolRect, new UI.TextureButtonMods() {
-						texture = GeometryTexture,
-						textureScale = new Vector2(0.75f, 0.75f),
-						selected = selected,
-						textureColor = selected ? Color.White : Color.Grey
-					});
+			int i = 0;
+			foreach (GeometryTool tool in GeometryTool.All) {
+				UVRect toolRect = UVRect.FromSize(sidebar.x0 + 0.01f + i % 4 * 0.1f, sidebar.y1 - ((i / 4) + 1) * 0.1f, 0.09f, 0.09f);
+				toolRect.UV(tool.uv.x / 8f, (tool.uv.y + 1) / 8f, (tool.uv.x + 1) / 8f, tool.uv.y / 8f);
 
-					if (response.clicked) {
-						selectedTool = (GeometryTool)i;
-					}
-					if (response.hovered) {
-						hoverText = GeometryToolNames[i];
-					}
+				bool selected = selectedTool == tool;
+				UI.ButtonResponse response = UI.TextureButton(toolRect, new UI.TextureButtonMods() {
+					texture = GeometryTexture,
+					textureScale = new Vector2(0.75f, 0.75f),
+					selected = selected,
+					textureColor = selected ? Color.White : Color.Grey
+				});
+
+				if (response.clicked) {
+					selectedTool = tool;
 				}
+				if (response.hovered) {
+					hoverText = tool.Id;
+				}
+
+				i++;
 			}
 		}
 		else if (currentTab == EditorTab.Details) {
@@ -1511,30 +1486,30 @@ public static class DropletWindow {
 
 		Vector2 tabPosition = new Vector2(-Main.screenBounds.x + 0.01f, Main.screenBounds.y - topBarHeight);
 		float tabHeight = 0.05f;
-		for (int i = 0; i < 3; i++) {
-			float tabWidth = MathF.Max(0.15f, UI.font.Measure(TabNames[i], 0.03f).x + 0.04f);
-			Rect tab = Rect.FromSize(tabPosition, new Vector2(tabWidth, tabHeight));
-			bool hovered = tab.Inside(Mouse.Pos) && !menuItems.Hovered();
-			bool selected = i == (int) currentTab;
+		foreach (EditorTab tab in EditorTab.All) {
+			float tabWidth = MathF.Max(0.15f, UI.font.Measure(tab.Id, 0.03f).x + 0.04f);
+			Rect tabRect = Rect.FromSize(tabPosition, new Vector2(tabWidth, tabHeight));
+			bool hovered = tabRect.Inside(Mouse.Pos) && !menuItems.Hovered();
+			bool selected = tab == currentTab;
 
 			if (selected || hovered) {
 				Immediate.Color(Themes.PopupHeader);
-				UI.FillRect(tab);
+				UI.FillRect(tabRect);
 			}
 
 			Immediate.Color(selected ? Themes.BorderHighlight : Themes.Border);
-			UI.StrokeRect(tab);
+			UI.StrokeRect(tabRect);
 
 			if (selected || hovered) {
 				Immediate.Color(Themes.PopupHeader);
-				UI.Line(tab.x0, tab.y0, tab.x1, tab.y0);
+				UI.Line(tabRect.x0, tabRect.y0, tabRect.x1, tabRect.y0);
 			}
 
 			Immediate.Color(selected ? Themes.TextHighlight : Themes.Text);
-			UI.font.Write(TabNames[i], tabPosition.x + 0.02f, tabPosition.y + 0.04f, 0.03f);
+			UI.font.Write(tab.Id, tabPosition.x + 0.02f, tabPosition.y + 0.04f, 0.03f);
 
 			if (hovered && Mouse.JustLeft) {
-				currentTab = (EditorTab) i;
+				currentTab = tab;
 				selectionState = SelectionState.NotSelecting;
 			}
 
@@ -1662,8 +1637,8 @@ public static class DropletWindow {
 		for (int x = 0; x < Room.width; x++) {
 			for (int y = 0; y < Room.height; y++) {
 				uint tile = Room.GetTile(x, y);
-				if ((tile & 262144) > 0) geo.Append($"0,{x + 1},{y + 1}|");
-				if ((tile & 524288) > 0) geo.Append($"1,{x + 1},{y + 1}|");
+				if ((tile & Room.FLAG_ROCK) > 0) geo.Append($"0,{x + 1},{y + 1}|");
+				if ((tile & Room.FLAG_SPEAR) > 0) geo.Append($"1,{x + 1},{y + 1}|");
 			}
 		}
 		geo.Append("\n\n\n\n0\n\n");
@@ -1673,18 +1648,18 @@ public static class DropletWindow {
 				uint tile = Room.GetTile(x, y);
 				geo.Append(tile % 16);
 
-				if ((tile & 16) > 0)     geo.Append(",1");
-				if ((tile & 32) > 0)     geo.Append(",2");
-				if ((tile & 64) > 0)     geo.Append(",4");
-				if ((tile & 128) > 0)    geo.Append(",3");
-				if ((tile & 256) > 0)    geo.Append(",5");
-				if ((tile & 512) > 0)    geo.Append(",6");
-				if ((tile & 4096) > 0)   geo.Append(",12");
-				if ((tile & 8192) > 0)   geo.Append(",9");
-				if ((tile & 16384) > 0)  geo.Append(",10");
-				if ((tile & 32768) > 0)  geo.Append(",11");
-				if ((tile & 65536) > 0)  geo.Append(",7");
-				if ((tile & 131072) > 0) geo.Append(",8");
+				if ((tile & Room.FLAG_VERTICAL_POLE) > 0)     geo.Append(",1");
+				if ((tile & Room.FLAG_HORIZONTAL_POLE) > 0)     geo.Append(",2");
+				if ((tile & Room.FLAG_ROOM_EXIT) > 0)     geo.Append(",4");
+				if ((tile & Room.FLAG_SHORTCUT) > 0)    geo.Append(",3");
+				if ((tile & Room.FLAG_DEN) > 0)    geo.Append(",5");
+				if ((tile & Room.FLAG_BACKGROUND_SOLID) > 0)    geo.Append(",6");
+				if ((tile & Room.FLAG_SCAVENGER_DEN) > 0)   geo.Append(",12");
+				if ((tile & Room.FLAG_WACK_A_MOLE_HOLE) > 0)   geo.Append(",9");
+				if ((tile & Room.FLAG_GARBAGE_WORM_HOLE) > 0)  geo.Append(",10");
+				if ((tile & Room.FLAG_WORMGRASS) > 0)  geo.Append(",11");
+				if ((tile & Room.FLAG_BATFLY_HIVE) > 0)  geo.Append(",7");
+				if ((tile & Room.FLAG_WATERFALL) > 0) geo.Append(",8");
 
 				geo.Append("|");
 			}
@@ -1812,7 +1787,7 @@ public static class DropletWindow {
 	private static bool ValidSlopePos(uint geo, int xInTile, int yInTile) {
 		if (xInTile < 0 || xInTile > 19 || yInTile < 0 || yInTile > 19)
 			return false;
-		uint slopeType = (geo & (1024 | 2048)) / 1024;
+		uint slopeType = (geo & (Room.FLAG_SLOPE_1 | Room.FLAG_SLOPE_2)) / Room.FLAG_SLOPE_1;
 		return slopeType switch {
 			0 => 19 - xInTile > yInTile,
 			1 => 19 - xInTile > 19 - yInTile,
@@ -1891,7 +1866,7 @@ public static class DropletWindow {
 						}
 					}
 				}
-				else if ((tileType & 512) > 0) {
+				else if ((tileType & Room.FLAG_BACKGROUND_SOLID) > 0) {
 					for (int tileY = 0; tileY < 20; tileY++) {
 						int pixelYPos = y * 20 - pixelOffsetY + tileY;
 						for (int tileX = 0; tileX < 20; tileX++) {
@@ -1934,8 +1909,8 @@ public static class DropletWindow {
 						}
 					}
 				}
-				if ((tileType & 128) > 0 && (tileType % 16) != 4) {
-					bool isBackgroundShortcut = (tileType & 512) > 0 && (tileType % 16) != 1;
+				if ((tileType & Room.FLAG_SHORTCUT) > 0 && (tileType % 16) != 4) {
+					bool isBackgroundShortcut = (tileType & Room.FLAG_BACKGROUND_SOLID) > 0 && (tileType % 16) != 1;
 					for (int tileY = 8; tileY < 12; tileY++) {
 						for (int tileX = 8; tileX < 12; tileX++) {
 							int pixelYPos = y * 20 - pixelOffsetY + tileY;
@@ -1953,7 +1928,7 @@ public static class DropletWindow {
 						}
 					}
 				}
-				if ((tileType & 16) > 0) {
+				if ((tileType & Room.FLAG_VERTICAL_POLE) > 0) {
 					for (int tileY = 0; tileY < 20; tileY++) {
 						int pixelYPos = y * 20 - pixelOffsetY + tileY;
 						for (int tileX = 8; tileX < 12; tileX++) {
@@ -1966,7 +1941,7 @@ public static class DropletWindow {
 						}
 					}
 				}
-				if ((tileType & 32) > 0) {
+				if ((tileType & Room.FLAG_HORIZONTAL_POLE) > 0) {
 					for (int tileY = 8; tileY < 12; tileY++) {
 						int pixelYPos = y * 20 - pixelOffsetY + tileY;
 						for (int tileX = 0; tileX < 20; tileX++) {
@@ -2072,29 +2047,29 @@ public static class DropletWindow {
 				if ((geo % 16) == 1) solidA = 1;
 				else if ((geo % 16) == 3) solidA = 6;
 				else if ((geo % 16) == 2) {
-					solidA = 2 + ((geo & 2048) > 0 ? 1 : 0) + ((geo & 1024) > 0 ? 0 : 2);
+					solidA = 2 + ((geo & Room.FLAG_GARBAGE_WORM_HOLE) > 0 ? 1 : 0) + ((geo & Room.FLAG_SLOPE_1) > 0 ? 0 : 2);
 				}
 				else if ((geo % 16) == 4) {
 					solidA = 7;
 					flags.Add("4");
 				}
 
-				if ((geo & 16) > 0) flags.Add("2");
-				if ((geo & 32) > 0) flags.Add("1");
-				if ((geo & 64) > 0) flags.Add("6");
-				if ((geo & 128) > 0) flags.Add("5");
-				if ((geo & 256) > 0) flags.Add("7");
-				if ((geo & 4096) > 0) flags.Add("21");
-				if ((geo & 8192) > 0) flags.Add("19");
-				if ((geo & 16384) > 0) flags.Add("13");
-				if ((geo & 32768) > 0) flags.Add("20");
-				if ((geo & 65536) > 0) flags.Add("3");
-				if ((geo & 131072) > 0) flags.Add("18");
-				if ((geo & 262144) > 0) flags.Add("9");
-				if ((geo & 524288) > 0) flags.Add("10");
+				if ((geo & Room.FLAG_VERTICAL_POLE) > 0) flags.Add("2");
+				if ((geo & Room.FLAG_HORIZONTAL_POLE) > 0) flags.Add("1");
+				if ((geo & Room.FLAG_ROOM_EXIT) > 0) flags.Add("6");
+				if ((geo & Room.FLAG_SHORTCUT) > 0) flags.Add("5");
+				if ((geo & Room.FLAG_DEN) > 0) flags.Add("7");
+				if ((geo & Room.FLAG_SCAVENGER_DEN) > 0) flags.Add("21");
+				if ((geo & Room.FLAG_WACK_A_MOLE_HOLE) > 0) flags.Add("19");
+				if ((geo & Room.FLAG_GARBAGE_WORM_HOLE) > 0) flags.Add("13");
+				if ((geo & Room.FLAG_WORMGRASS) > 0) flags.Add("20");
+				if ((geo & Room.FLAG_BATFLY_HIVE) > 0) flags.Add("3");
+				if ((geo & Room.FLAG_WATERFALL) > 0) flags.Add("18");
+				if ((geo & Room.FLAG_ROCK) > 0) flags.Add("9");
+				if ((geo & Room.FLAG_SPEAR) > 0) flags.Add("10");
 
 				project.Append($"[[{solidA}, [{string.Join(", ", flags)}]], ");
-				project.Append($"[{((geo & 512) > 0 ? "1" : "0")}, []], ");
+				project.Append($"[{((geo & Room.FLAG_BACKGROUND_SOLID) > 0 ? "1" : "0")}, []], ");
 				project.Append("[0, []]]");
 
 				tlMatrix.Append("[[#tp: \"default\", #Data: 0],[#tp: \"default\", #Data: 0],[#tp: \"default\", #Data: 0]]");

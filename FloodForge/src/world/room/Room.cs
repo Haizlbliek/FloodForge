@@ -11,7 +11,8 @@ public class Room : MapDraggable {
 	public const uint FLAG_SHORTCUT = 128;
 	public const uint FLAG_DEN = 256;
 	public const uint FLAG_BACKGROUND_SOLID = 512;
-	// 1024 and 2048 are for slopes
+	public const uint FLAG_SLOPE_1 = 1024;
+	public const uint FLAG_SLOPE_2 = 2048;
 	public const uint FLAG_SCAVENGER_DEN = 4096;
 	public const uint FLAG_WACK_A_MOLE_HOLE = 8192;
 	public const uint FLAG_GARBAGE_WORM_HOLE = 16384;
@@ -1808,7 +1809,7 @@ public class Room : MapDraggable {
 
 			// Draws shortcutpath if either the associated exit or connection is hovered over.
 			bool shouldBeHighlighted = (thisRoomExitHovered || connectionFound && this.connections[getConnectionIndex].Hovered) && WorldWindow.hoveredShortcutEntrance == -1;
-			if (shouldBeHighlighted || Input.Pressed(Keys.ShowShortcuts)) {
+			if (shouldBeHighlighted || Input.Pressed(Keybind.ShowShortcuts)) {
 				if (this.roomExitPaths.TryGetValue(this.roomExits[i], out RoomConnection result)) {
 					DrawRoomPath(renderedPosition, result, thisRoomExitHovered, shouldBeHighlighted);
 				}
@@ -1856,7 +1857,7 @@ public class Room : MapDraggable {
 
 					// Draws shortcutpath if the connection is hovered over. (since a roomexit isn't related to this entrance
 					// (otherwise it'd have been drawn with the roomExits), there is no exit to hover over that should highlight this shortcut entrance)
-					if (thisShortcutEntranceHovered || Input.Pressed(Keys.ShowShortcuts)) {
+					if (thisShortcutEntranceHovered || Input.Pressed(Keybind.ShowShortcuts)) {
 						DrawRoomPath(renderedPosition, value.connection, thisShortcutEntranceHovered, thisShortcutEntranceHovered);
 					}
 				}

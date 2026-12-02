@@ -804,7 +804,7 @@ public static class WorldWindow {
 			if (draggable is MapDraggable mapDraggable) {
 				Vector2 dev = Vector2.Zero, canon = Vector2.Zero; // initialise movement vectors
 
-				bool moveBoth = Input.Pressed(Keys.DevAndCanon) || PositionType == RoomPosition.Both;
+				bool moveBoth = Input.Pressed(Keybind.DevAndCanon) || PositionType == RoomPosition.Both;
 
 				if (PositionType == RoomPosition.Canon) { // depending on visible position type and moveBoth, move one and match the other
 					canon = diff;
@@ -894,7 +894,7 @@ public static class WorldWindow {
 	}
 
 	private static void UpdateKeybindings() {
-		if (Input.JustPressed(Keys.MassConnectRooms) && SelectedRooms.Count == 2) {
+		if (Input.JustPressed(Keybind.MassConnectRooms) && SelectedRooms.Count == 2) {
 			Room first = SelectedRooms.First();
 			Room second = SelectedRooms.Last();
 			RoomAndConnectionChange massConnectChange = new RoomAndConnectionChange(true);
@@ -916,33 +916,33 @@ public static class WorldWindow {
 			worldHistory.Apply(massConnectChange);
 		}
 
-		if (Input.JustPressed(Keys.Search)) {
+		if (Input.JustPressed(Keybind.Search)) {
 			PopupManager.Add(new SearchPopup());
 		}
 
-		if (Input.JustPressed(Keys.MoveToFront)) {
+		if (Input.JustPressed(Keybind.MoveToFront)) {
 			if (HoveringOrSelectedRooms(out HashSet<Room> rooms)) {
 				worldHistory.Apply(new MoveToBackChange(rooms));
 			}
 		}
 
-		if (Input.JustPressed(Keys.Delete)) {
+		if (Input.JustPressed(Keybind.Delete)) {
 			ActionDelete();
 		}
 
-		if (Input.JustPressed(Keys.ChangeSubregion)) {
+		if (Input.JustPressed(Keybind.ChangeSubregion)) {
 			if (HoveringOrSelectedRooms(out HashSet<Room> rooms)) {
 				PopupManager.Add(new SubregionPopup(rooms));
 			}
 		}
 
-		if (Input.JustPressed(Keys.ChangeTag)) {
+		if (Input.JustPressed(Keybind.ChangeTag)) {
 			if (HoveringOrSelectedRooms(out HashSet<Room> rooms)) {
 				PopupManager.Add(new TagPopup(rooms));
 			}
 		}
 
-		if (Input.JustPressed(Keys.ChangeLayer)) {
+		if (Input.JustPressed(Keybind.ChangeLayer)) {
 			if (HoveringOrSelectedRooms(out HashSet<Room> rooms)) {
 				int minimumLayer = 3;
 				foreach (Room room in rooms) {
@@ -966,7 +966,7 @@ public static class WorldWindow {
 			}
 		}
 
-		if (Input.JustPressed(Keys.ToggleMerge)) {
+		if (Input.JustPressed(Keybind.ToggleMerge)) {
 			if (HoveringOrSelectedRooms(out HashSet<Room> rooms)) {
 				bool setMerge = !rooms.Any(r => r.data.merge);
 
@@ -976,7 +976,7 @@ public static class WorldWindow {
 			}
 		}
 
-		if (Input.JustPressed(Keys.ToggleWarpable)) {
+		if (Input.JustPressed(Keybind.ToggleWarpable)) {
 			if (HoveringOrSelectedRooms(out HashSet<Room> rooms)) {
 				bool setWarpable = !rooms.Any(r => r.data.warpable);
 
@@ -986,7 +986,7 @@ public static class WorldWindow {
 			}
 		}
 
-		if (Input.JustPressed(Keys.ToggleVisibility)) {
+		if (Input.JustPressed(Keybind.ToggleVisibility)) {
 			if (HoveringReplaceRoom != null) {
 				HoveringReplaceRoom.ToggleHide();
 			}
@@ -1004,7 +1004,7 @@ public static class WorldWindow {
 			}
 		}
 
-		if (Input.JustPressed(Keys.ToggleBatMigrationBlockage)) {
+		if (Input.JustPressed(Keybind.ToggleBatMigrationBlockage)) {
 			if (HoveringOrSelectedRooms(out HashSet<Room> rooms)) {
 				bool setBlocked = !rooms.Any(r => r.data.blockedBatMigration);
 
@@ -1014,7 +1014,7 @@ public static class WorldWindow {
 			}
 		}
 
-		if (VisibleCreatures && Input.JustPressed(Keys.ChangeCreatures)) {
+		if (VisibleCreatures && Input.JustPressed(Keybind.ChangeCreatures)) {
 			if (denRoom != null) {
 				if (denRoom is OffscreenRoom offscreenRoom) {
 					PopupManager.Add(new DenPopup(offscreenRoom.GetDen()));
@@ -1024,13 +1024,13 @@ public static class WorldWindow {
 			}
 		}
 
-		if (Input.JustPressed(Keys.ChangeAttractiveness)) {
+		if (Input.JustPressed(Keybind.ChangeAttractiveness)) {
 			if (HoveringOrSelectedRooms(out HashSet<Room> rooms)) {
 				PopupManager.Add(new RoomAttractivenessPopup(rooms));
 			}
 		}
 
-		if (Input.JustPressed(Keys.ChangeConditionals)) {
+		if (Input.JustPressed(Keybind.ChangeConditionals)) {
 			bool hasSelectedRooms = HoveringOrSelectedRooms(out HashSet<Room> rooms);
 			bool hasSelectedConnections = HoveringOrSelectedConnections(out HashSet<Connection> connections);
 			if (hasSelectedRooms || hasSelectedConnections) {
@@ -1057,7 +1057,7 @@ public static class WorldWindow {
 				PopupManager.Add(new ConditionPopup(HoveringReplaceRoom.condition).SetButtons("", "ONLY", "").Title($"Condition - {HoveringReplaceRoom.replacingRoom.name}"));
 		}
 
-		if (Input.JustPressed(Keys.EditRoom)) {
+		if (Input.JustPressed(Keybind.EditRoom)) {
 			if (region.acronym.IsNullOrEmpty()) {
 				PopupManager.Add(new InfoPopup("You must create or import your region\nbefore creating or editing a room."));
 			}
@@ -1113,14 +1113,14 @@ public static class WorldWindow {
 		SelectorScale = (scale < 0f) ? MathF.Max(cameraScale / 16f, 1f) : scale;
 
 		if (renderRoomsTask == null || renderRoomsTask.IsCompleted) {
-			if (Input.JustPressed(Keys.Undo)) {
+			if (Input.JustPressed(Keybind.Undo)) {
 				worldHistory.Undo();
 			}
-			if (Input.JustPressed(Keys.Redo)) {
+			if (Input.JustPressed(Keybind.Redo)) {
 				worldHistory.Redo();
 			}
 
-			doGridSnap = SnapToGrid ^ Input.Pressed(Keys.ModifySnap);
+			doGridSnap = SnapToGrid ^ Input.Pressed(Keybind.ModifySnap);
 			
 			UpdateHoveredExits();
 
@@ -1248,7 +1248,7 @@ public static class WorldWindow {
 			}
 			else {
 				if (typeCull) room.Draw(PositionType);
-				if (Input.Pressed(Keys.DevAndCanon) && nonTypeCull) {
+				if (Input.Pressed(Keybind.DevAndCanon) && nonTypeCull) {
 					room.Draw((PositionType == RoomPosition.Canon) ? RoomPosition.Dev : RoomPosition.Canon);
 				}
 			}
@@ -1280,8 +1280,8 @@ public static class WorldWindow {
 					if (devCull) replaceRoom.Draw(RoomPosition.Dev, true);
 				}
 				else {
-					if (typeCull) replaceRoom.Draw(PositionType, Input.Pressed(Keys.DevAndCanon) && replaceRoom.setHidden);
-					if (Input.Pressed(Keys.DevAndCanon) && nonTypeCull) {
+					if (typeCull) replaceRoom.Draw(PositionType, Input.Pressed(Keybind.DevAndCanon) && replaceRoom.setHidden);
+					if (Input.Pressed(Keybind.DevAndCanon) && nonTypeCull) {
 						replaceRoom.Draw((PositionType == RoomPosition.Canon) ? RoomPosition.Dev : RoomPosition.Canon, true);
 					}
 				}
@@ -1359,7 +1359,7 @@ public static class WorldWindow {
 			}
 			else {
 				room.PostDraw(PositionType);
-				if (Input.Pressed(Keys.DevAndCanon)) {
+				if (Input.Pressed(Keybind.DevAndCanon)) {
 					room.PostDraw((PositionType == RoomPosition.Canon) ? RoomPosition.Dev : RoomPosition.Canon);
 				}
 			}
@@ -1674,11 +1674,11 @@ public static class WorldWindow {
 	}
 
 	public static void Draw() {
-		if (Input.JustPressed(Keys.OpenSplash)) {
+		if (Input.JustPressed(Keybind.OpenSplash)) {
 			PopupManager.Add(new SplashArtPopup(false));
 		}
 
-		if (Input.JustPressed(Keys.OpenTutorial)) {
+		if (Input.JustPressed(Keybind.OpenTutorial)) {
 				PopupManager.Add(new MarkdownPopup("docs/FloodForge-docs/docs/world_editor.md"));
 		}
 		UpdateMain();
@@ -2352,7 +2352,7 @@ public static class WorldWindow {
 			}
 
 			private void Click() {
-				if (!Input.Pressed(Keys.SoloLayer)) {
+				if (!Input.Pressed(Keybind.SoloLayer)) {
 					VisibleLayers[this.layer] = !VisibleLayers[this.layer];
 					return;
 				}

@@ -120,7 +120,7 @@ public class TimelinePopup : Popup {
 							else
 								this.timeline.timelines?.Remove(timeline);
 						}
-						if (!selected && Input.Pressed(Keys.SoloLayer)) {
+						if (!selected && Input.Pressed(Keybind.SoloLayer)) {
 							foreach(string otherTimeline in timelines) {
 								if (otherTimeline == timeline)
 									continue;
