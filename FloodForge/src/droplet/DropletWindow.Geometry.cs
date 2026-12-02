@@ -46,29 +46,33 @@ public static partial class DropletWindow {
 	private class GeometryTool : ExtEnum<GeometryTool> {
 		public Vector2i uv;
 
-		public static readonly GeometryTool Solid          = new("Wall",              new Vector2i(4, 0), register: true);
-		public static readonly GeometryTool Slope          = new("Slope",             new Vector2i(5, 0), register: true);
-		public static readonly GeometryTool Platform       = new("Platform",          new Vector2i(6, 0), register: true);
-		public static readonly GeometryTool BackgroundWall = new("Background Wall",   new Vector2i(7, 0), register: true);
-		public static readonly GeometryTool HorizontalPole = new("Horizontal Pole",   new Vector2i(4, 1), register: true);
-		public static readonly GeometryTool VerticalPole   = new("Vertical Pole",     new Vector2i(5, 1), register: true);
-		public static readonly GeometryTool Spear          = new("Spear",             new Vector2i(0, 2), register: true);
-		public static readonly GeometryTool Rock           = new("Rock",              new Vector2i(1, 2), register: true);
-		public static readonly GeometryTool Shortcut       = new("Shortcut",          new Vector2i(6, 1), register: true);
-		public static readonly GeometryTool RoomExit       = new("Room Exit",         new Vector2i(0, 3), register: true);
-		public static readonly GeometryTool CreatureDen    = new("Creature Den",      new Vector2i(1, 3), register: true);
-		public static readonly GeometryTool WackAMoleHole  = new("Wack-a-Mole Hole",  new Vector2i(3, 3), register: true);
-		public static readonly GeometryTool ScavengerDen   = new("Scavenger Den",     new Vector2i(2, 3), register: true);
-		public static readonly GeometryTool GarbageWorm    = new("Garbage Worm Hole", new Vector2i(2, 1), register: true);
-		public static readonly GeometryTool Wormgrass      = new("Wormgrass",         new Vector2i(2, 2), register: true);
-		public static readonly GeometryTool BatflyHive     = new("Batfly Hive",       new Vector2i(3, 2), register: true);
-		public static readonly GeometryTool Waterfall      = new("Waterfall",         new Vector2i(3, 1), register: true);
-		public static readonly GeometryTool Selection      = new("Selection",         new Vector2i(7, 1), register: true);
+		public static readonly GeometryTool Solid            = new("Wall",              new Vector2i(4, 0), register: true);
+		public static readonly GeometryTool Slope            = new("Slope",             new Vector2i(5, 0), register: true);
+		public static readonly GeometryTool Platform         = new("Platform",          new Vector2i(6, 0), register: true);
+		public static readonly GeometryTool BackgroundWall   = new("Background Wall",   new Vector2i(7, 0), register: true);
+		public static readonly GeometryTool HorizontalPole   = new("Horizontal Pole",   new Vector2i(4, 1), register: true);
+		public static readonly GeometryTool VerticalPole     = new("Vertical Pole",     new Vector2i(5, 1), register: true);
+		public static readonly GeometryTool Spear            = new("Spear",             new Vector2i(0, 2), register: true);
+		public static readonly GeometryTool Rock             = new("Rock",              new Vector2i(1, 2), register: true);
+		public static readonly GeometryTool ShortcutEntrance = new("Shortcut Entrance", new Vector2i(2, 0), register: true);
+		public static readonly GeometryTool Shortcut         = new("Shortcut",          new Vector2i(6, 1), register: true);
+		public static readonly GeometryTool RoomExit         = new("Room Exit",         new Vector2i(0, 3), register: true);
+		public static readonly GeometryTool CreatureDen      = new("Creature Den",      new Vector2i(1, 3), register: true);
+		public static readonly GeometryTool WackAMoleHole    = new("Wack-a-Mole Hole",  new Vector2i(3, 3), register: true);
+		public static readonly GeometryTool ScavengerDen     = new("Scavenger Den",     new Vector2i(2, 3), register: true);
+		public static readonly GeometryTool GarbageWorm      = new("Garbage Worm Hole", new Vector2i(2, 1), register: true);
+		public static readonly GeometryTool Wormgrass        = new("Wormgrass",         new Vector2i(2, 2), register: true);
+		public static readonly GeometryTool BatflyHive       = new("Batfly Hive",       new Vector2i(3, 2), register: true);
+		public static readonly GeometryTool Waterfall        = new("Waterfall",         new Vector2i(3, 1), register: true);
+		public static readonly GeometryTool Selection        = new("Selection",         new Vector2i(7, 1), register: true);
 
 		public GeometryTool(string id, Vector2i uv, bool register = false) : base(id, register) {
 			this.uv = uv;
 		}
 	}
+	private static GeometryTool[] ActiveTools => Settings.DropletAutoShortcutEntrance
+		? [.. GeometryTool.All.Where(t => t != GeometryTool.ShortcutEntrance)]
+		: [.. GeometryTool.All];
 
 	private static bool ShortcutAir(uint v) {
 		uint w = v & 15;
@@ -124,13 +128,15 @@ public static partial class DropletWindow {
 		}
 		else {
 			LoadedRoom.geometry[index] |= mask | Room.FLAG_SHORTCUT;
-			VerifyShortcut(x, y);
 		}
 
-		VerifyShortcut(x - 1, y);
-		VerifyShortcut(x + 1, y);
-		VerifyShortcut(x, y - 1);
-		VerifyShortcut(x, y + 1);
+		if (Settings.DropletAutoShortcutEntrance) {
+			VerifyShortcut(x, y);
+			VerifyShortcut(x - 1, y);
+			VerifyShortcut(x + 1, y);
+			VerifyShortcut(x, y - 1);
+			VerifyShortcut(x, y + 1);
+		}
 	}
 
 	private static void ApplyTool(int x, int y, bool right) {
@@ -183,14 +189,20 @@ public static partial class DropletWindow {
 		else if (selectedTool == GeometryTool.Waterfall) SetFlag(x, y, Room.FLAG_WATERFALL, right);
 		else if (selectedTool == GeometryTool.Rock) SetFlag(x, y, Room.FLAG_ROCK, right);
 		else if (selectedTool == GeometryTool.Spear) SetFlag(x, y, Room.FLAG_SPEAR, right);
-		else if (selectedTool == GeometryTool.Shortcut) {
+		else if (selectedTool == GeometryTool.Shortcut || selectedTool == GeometryTool.ShortcutEntrance) {
 			if (!right) {
 				LoadedRoom.geometry[geometryIndex] |= Room.FLAG_SHORTCUT;
-				VerifyShortcut(x, y);
-				VerifyShortcut(x - 1, y);
-				VerifyShortcut(x + 1, y);
-				VerifyShortcut(x, y - 1);
-				VerifyShortcut(x, y + 1);
+
+				if (selectedTool == GeometryTool.ShortcutEntrance) {
+					LoadedRoom.geometry[geometryIndex] = (LoadedRoom.geometry[geometryIndex] & ~15u) | Room.TILE_SHORTCUT_ENTRANCE;
+				}
+				else if (Settings.DropletAutoShortcutEntrance) {
+					VerifyShortcut(x, y);
+					VerifyShortcut(x - 1, y);
+					VerifyShortcut(x + 1, y);
+					VerifyShortcut(x, y - 1);
+					VerifyShortcut(x, y + 1);
+				}
 			}
 			else if ((LoadedRoom.geometry[geometryIndex] & Room.FLAG_SHORTCUT) > 0) {
 				LoadedRoom.geometry[geometryIndex] &= ~(Room.FLAG_ROOM_EXIT | Room.FLAG_SHORTCUT | Room.FLAG_DEN | Room.FLAG_SCAVENGER_DEN | Room.FLAG_WACK_A_MOLE_HOLE);
@@ -198,12 +210,15 @@ public static partial class DropletWindow {
 					LoadedRoom.geometry[geometryIndex] = (LoadedRoom.geometry[geometryIndex] & ~15u) | Room.TILE_SOLID;
 				}
 
-				VerifyShortcut(x - 1, y);
-				VerifyShortcut(x + 1, y);
-				VerifyShortcut(x, y - 1);
-				VerifyShortcut(x, y + 1);
+				if (Settings.DropletAutoShortcutEntrance) {
+					VerifyShortcut(x - 1, y);
+					VerifyShortcut(x + 1, y);
+					VerifyShortcut(x, y - 1);
+					VerifyShortcut(x, y + 1);
+				}
 			}
 		}
+
 		uint newValue = LoadedRoom.geometry[geometryIndex];
 		if (newValue != oldValue) dropletHistory.Apply(new TileChange(new (x, y), oldValue, newValue));
 	}
@@ -371,7 +386,7 @@ public static partial class DropletWindow {
 
 	private static void UpdateGeometryTab() {
 		if (!(Mouse.Left || Mouse.Right) && selectionState == SelectionState.NotSelecting) {
-			GeometryTool[] tools = [.. GeometryTool.All];
+			GeometryTool[] tools = [.. ActiveTools];
 			int count = tools.Length;
 			int tool = tools.IndexOf(selectedTool);
 
@@ -656,7 +671,7 @@ public static partial class DropletWindow {
 
 	private static void DrawGeometrySidebar(Rect sidebar) {
 		int i = 0;
-		foreach (GeometryTool tool in GeometryTool.All) {
+		foreach (GeometryTool tool in ActiveTools) {
 			UVRect toolRect = UVRect.FromSize(sidebar.x0 + 0.01f + i % 4 * 0.1f, sidebar.y1 - ((i / 4) + 1) * 0.1f, 0.09f, 0.09f);
 			toolRect.UV(tool.uv.x / 8f, (tool.uv.y + 1) / 8f, (tool.uv.x + 1) / 8f, tool.uv.y / 8f);
 

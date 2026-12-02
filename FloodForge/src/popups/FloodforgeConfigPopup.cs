@@ -46,6 +46,7 @@ public class FloodforgeConfigPopup : Popup {
 	private readonly SettingEditableReferrer<bool, BoolToggleEditable> DisableUpdater = new(Settings.DisableUpdater, new(Settings.DisableUpdater.value));
 	private readonly SettingEditableReferrer<string, TextInputEditable> RainedPath = new(Settings.RainedPath, new(TextInputEditable.Type.Text, Settings.RainedPath.value));
 	private readonly SettingEditableReferrer<bool, BoolToggleEditable> ExportPsdFiles = new(Settings.ExportPsdFiles, new(Settings.ExportPsdFiles.value));
+	private readonly SettingEditableReferrer<bool, BoolToggleEditable> DropletAutoShortcutEntrance = new(Settings.DropletAutoShortcutEntrance, new(Settings.DropletAutoShortcutEntrance.value));
 	
 	// DEBUG
 	private readonly SettingEditableReferrer<bool, BoolToggleEditable> DEBUGVisibleOutputPadding = new(Settings.DEBUGVisibleOutputPadding, new(Settings.DEBUGVisibleOutputPadding.value));
@@ -178,6 +179,10 @@ public class FloodforgeConfigPopup : Popup {
 		GotoNextSetting();
 		font.Write(this.ExportPsdFiles.settingName, this.bounds.x0 + 0.01f, settingRect.y1, 0.03f, Font.Align.TopLeft);
 		UI.CheckBox(squareRect, ref this.ExportPsdFiles.ValueRef);
+
+		GotoNextSetting();
+		font.Write(this.DropletAutoShortcutEntrance.settingName, this.bounds.x0 + 0.01f, settingRect.y1, 0.03f, Font.Align.TopLeft);
+		UI.CheckBox(squareRect, ref this.DropletAutoShortcutEntrance.ValueRef);
 
 		GotoNextSetting();
 		font.Write(this.DEBUGVisibleOutputPadding.settingName, this.bounds.x0 + 0.01f, settingRect.y1, 0.03f, Font.Align.TopLeft);
