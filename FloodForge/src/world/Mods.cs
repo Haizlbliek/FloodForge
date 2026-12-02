@@ -10,6 +10,8 @@ public static class Mods {
 	public static Texture Unknown { get; private set; } = null!;
 	public static Texture Warning { get; private set; } = null!;
 
+	public static readonly List<string> tips = [];
+
 	private static readonly Dictionary<string, Texture> creatureTextures = [];
 	private static readonly Dictionary<string, string> creatureParseMap = [];
 	private static readonly Dictionary<string, string> creatureExportNames = [];
@@ -238,6 +240,9 @@ public static class Mods {
 					objectTextures.Add(Path.GetFileNameWithoutExtension(filePath).ToLowerInvariant(), Texture.Load(filePath, TextureWrapMode.ClampToBorder));
 				}
 			}
+
+			if (PathUtil.TryGetFile(dir, "tips.txt", out string? tipsPath))
+				File.ReadLines(tipsPath).ForEach(l => { if (!l.IsNullOrEmpty()) tips.Add(l); });
 		}
 
 		foreach (KeyValuePair<string, (DisplayType, List<string>)> kvp in tagData) {

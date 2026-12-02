@@ -332,6 +332,28 @@ public static partial class DropletWindow {
 		selectionGeometry.Clear();
 	}
 
+	private static void DrawSelectionArea() {
+		if (selectedTiles.Count == 0) return;
+
+		Program.gl.Enable(EnableCap.Blend);
+
+		Immediate.Color(new Color(0.4f, 0.4f, 1.0f, 0.25f));
+		Immediate.Begin(Immediate.PrimitiveType.QUADS);
+		foreach (Vector2i tile in selectedTiles) {
+			Vector2i pos = tile + currentDragged;
+
+			float x0 = roomRect.x0 + pos.x;
+			float y0 = roomRect.y1 - pos.y;
+			Immediate.Vertex(x0, y0);
+			Immediate.Vertex(x0 + 1, y0);
+			Immediate.Vertex(x0 + 1, y0 - 1);
+			Immediate.Vertex(x0, y0 - 1);
+		}
+		Immediate.End();
+
+		Program.gl.Disable(EnableCap.Blend);
+	}
+
 	// TODO - find a way to have the shortcut dots not draw as solid squares
 	private static void DrawSelection() {
 		if (selectionGeometry.Count == 0) return;
@@ -607,6 +629,7 @@ public static partial class DropletWindow {
 		else if (selectionState == SelectionState.CreatingRectangle) {
 			if (selectedTiles.Count > 0) {
 				DrawTileSetOutline(selectedTiles, Vector2i.Zero, Color.Grey);
+				DrawSelectionArea();
 			}
 
 			int sx = Math.Min(selectionStart.x, mouseTile.x);
@@ -618,6 +641,7 @@ public static partial class DropletWindow {
 		}
 		else if (selectionState == SelectionState.DoneCreatingRectangle) {
 			DrawTileSetOutline(selectedTiles, Vector2i.Zero, Color.Grey);
+			DrawSelectionArea();
 		}
 		else if (selectionState == SelectionState.InMoveMode) {
 			DrawTileSetOutline(selectedTiles, Vector2i.Zero, Color.Grey);
