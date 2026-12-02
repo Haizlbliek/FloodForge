@@ -69,7 +69,8 @@ public static class RecentFiles {
 	private static string GetSourceFolder(string worldPath) {
 		string? dir = PathUtil.Parent(worldPath);
 
-		while (!dir.IsNullOrEmpty()) {
+		int depth = 0;
+		while (!dir.IsNullOrEmpty() && depth < 10) {
 			if (Path.GetFileName(dir).Equals("world", StringComparison.OrdinalIgnoreCase)) {
 				string? parent = PathUtil.Parent(dir);
 				if (parent.IsNullOrEmpty())
@@ -85,9 +86,10 @@ public static class RecentFiles {
 				}
 			}
 
-			dir = PathUtil.Parent(dir);
+			dir = Path.GetFullPath(PathUtil.Parent(dir));
+			depth++;
 		}
 
-		return Path.GetFileName(PathUtil.Parent(worldPath)) ?? "";
+		return Path.GetFileName(PathUtil.Parent(worldPath, 2)) ?? "";
 	}
 }
