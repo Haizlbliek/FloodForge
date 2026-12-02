@@ -32,3 +32,5 @@ ThornBug
 WaterBlob
 WaterSpitter
 Xylo
+MamaBug
+Sporantula
