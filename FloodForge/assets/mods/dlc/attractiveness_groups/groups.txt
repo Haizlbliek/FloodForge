@@ -1,0 +1,17 @@
+[Flying]
+MirosVulture
+
+[Dark]
+MirosVulture
+MotherSpider
+
+[Swimming]
+AquaCenti
+EelLizard
+
+[LikesOutside]
+MirosVulture
+
+[LikesWater]
+AquaCenti
+EelLizard

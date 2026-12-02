@@ -7,6 +7,7 @@ namespace FloodForge.World;
 public class RoomAttractivenessPopup : Popup {
 	protected const float buttonSize = 1f / 14f;
 	protected const float buttonPadding = 0.01f;
+	protected const float groupSeparatorHeight = 0.02f;
 	protected const int CreatureRows = 7;
 
 	private readonly record struct AttractivenessOption(RoomAttractiveness Id, string Name, Color Color);
@@ -41,20 +42,73 @@ public class RoomAttractivenessPopup : Popup {
 		Main.Scroll -= this.Scroll;
 	}
 
+	private static bool TryGetAttractiveness(Dictionary<string, RoomAttractiveness> dict, string type, out RoomAttractiveness attr) {
+		if (dict.TryGetValue(type, out attr))
+			return true;
+
+		string lower = type.ToLowerInvariant();
+		if (dict.TryGetValue(lower, out attr))
+			return true;
+
+		foreach (KeyValuePair<string, RoomAttractiveness> kvp in dict) {
+			if (string.Equals(kvp.Key, type, StringComparison.OrdinalIgnoreCase)) {
+				attr = kvp.Value;
+				return true;
+			}
+		}
+
+		attr = RoomAttractiveness.Default;
+		return false;
+	}
+
 	private static RoomState GetRoomState(Room? room, string type) {
-		if (room != null && room.data.attractiveness.TryGetValue(type, out RoomAttractiveness roomAttr)) {
+		if (room != null && TryGetAttractiveness(room.data.attractiveness, type, out RoomAttractiveness roomAttr)) {
 			return new RoomState(roomAttr, false);
 		}
-		if (WorldWindow.region.defaultAttractiveness.TryGetValue(type, out RoomAttractiveness defaultAttr)) {
+		if (TryGetAttractiveness(WorldWindow.region.defaultAttractiveness, type, out RoomAttractiveness defaultAttr)) {
 			return new RoomState(defaultAttr, room != null);
 		}
 		return new RoomState(RoomAttractiveness.Default, false);
 	}
 
+	private (RoomState state, bool hasConflict) EvaluateCreatures(IEnumerable<string> creatureTypes) {
+		bool isRegionMode = this.rooms.Count == 0;
+		RoomState firstState = default;
+		bool first = true;
+
+		foreach (string type in creatureTypes) {
+			if (isRegionMode) {
+				RoomState state = GetRoomState(null, type);
+				if (first) {
+					firstState = state;
+					first = false;
+				}
+				else if (state != firstState) {
+					return (firstState, true);
+				}
+			}
+			else {
+				foreach (Room r in this.rooms) {
+					RoomState state = GetRoomState(r, type);
+					if (first) {
+						firstState = state;
+						first = false;
+					}
+					else if (state != firstState) {
+						return (firstState, true);
+					}
+				}
+			}
+		}
+
+		return (firstState, false);
+	}
+
 	public override void Draw() {
 		base.Draw();
 
-		if (this.collapsed) return;
+		if (this.collapsed)
+			return;
 
 		Immediate.Color(this.isHovered ? Themes.BorderHighlight : Themes.Border);
 		UI.Line(this.bounds.x0 + 0.6f, this.bounds.y0, this.bounds.x0 + 0.6f, this.bounds.y1);
@@ -73,101 +127,101 @@ public class RoomAttractivenessPopup : Popup {
 		UI.font.Write(headerText, centerX, this.bounds.y1 - 0.07f, 0.035f, Font.Align.TopCenter);
 		UI.font.Write("Attract:", this.bounds.x0 + 0.72f, this.bounds.y1 - 0.07f, 0.035f, Font.Align.TopCenter);
 
-		string hoverCreature = "";
+		string hoverLabel = "";
+		List<string>? hoverCreatures = null;
 		RoomState hoverState = default;
 		bool hoverConflict = false;
 
 		Program.gl.Enable(EnableCap.ScissorTest);
 		UI.ScissorRect(-Main.screenBounds.x, this.bounds.y0 + 0.01f + buttonPadding, Main.screenBounds.x, this.bounds.y1 - 0.1f - buttonPadding);
 		UI.Clip(new Rect(float.NegativeInfinity, this.bounds.y0 + 0.01f + buttonPadding, float.PositiveInfinity, this.bounds.y1 - 0.1f));
+
+		float cursorY = this.bounds.y1 - 0.1f - buttonPadding * 0.5f - this.scroll;
+		float step = buttonSize + buttonPadding;
+
+		List<KeyValuePair<string, List<string>>> groups = [.. Mods.attractivenessGroups];
+		if (groups.Count > 0) {
+			int groupRowCount = (groups.Count + CreatureRows - 1) / CreatureRows;
+			for (int gy = 0; gy < groupRowCount; gy++) {
+				for (int gx = 0; gx < CreatureRows; gx++) {
+					int index = gx + gy * CreatureRows;
+					if (index >= groups.Count)
+						break;
+
+					(string? groupId, List<string>? members) = groups[index];
+					float rectX = centerX + (gx - 0.5f * CreatureRows) * step + buttonPadding * 0.5f;
+					float rectY = cursorY - (gy + 1) * step;
+
+					UVRect rect = UVRect.FromSize(rectX, rectY, buttonSize, buttonSize);
+					Texture? texture = Mods.attractivenessGroupTextures.TryGetValue(groupId, out Texture? groupTexture) ? groupTexture : Mods.Unknown;
+					UI.CenteredUV(texture, ref rect);
+
+					(RoomState state, bool hasConflict) = this.EvaluateCreatures(members);
+					bool isDimmed = !hasConflict && state.Attr == RoomAttractiveness.Default;
+
+					UI.ButtonResponse response = UI.TextureButton(rect, new UI.TextureButtonMods() {
+						texture = texture,
+						textureColor = isDimmed ? Color.Grey : Color.White,
+					});
+
+					if (response.hovered) {
+						hoverLabel = Mods.attractivenessGroupDisplayNames[groupId];
+						hoverCreatures = members;
+						hoverState = state;
+						hoverConflict = hasConflict;
+					}
+					if (response.clicked) {
+						this.SetGroupTo(this.selectedAttractiveness, members);
+					}
+
+					this.DrawCornerBadge(rectX, rectY, state, hasConflict);
+				}
+			}
+
+			cursorY -= groupRowCount * step;
+
+			float lineY = cursorY - (groupSeparatorHeight + buttonPadding) * 0.5f;
+			float gridHalfWidth = 0.5f * CreatureRows * step - buttonPadding * 0.5f;
+			Immediate.Color(Themes.Border);
+			UI.Line(centerX - gridHalfWidth, lineY, centerX + gridHalfWidth, lineY);
+
+			cursorY -= groupSeparatorHeight;
+		}
+
 		int countA = Mods.creatures.Count - 2;
 
 		for (int y = 0; y <= (countA / CreatureRows); y++) {
 			for (int x = 0; x < CreatureRows; x++) {
 				int id = x + y * CreatureRows + 1;
-				if (id >= countA) break;
+				if (id >= countA)
+					break;
 
 				string type = Mods.creatures[id];
-				float rectX = centerX + (x - 0.5f * CreatureRows) * (buttonSize + buttonPadding) + buttonPadding * 0.5f;
-				float rectY = this.bounds.y1 - 0.1f - buttonPadding * 0.5f - (y + 1) * (buttonSize + buttonPadding) - this.scroll;
+				float rectX = centerX + (x - 0.5f * CreatureRows) * step + buttonPadding * 0.5f;
+				float rectY = cursorY - (y + 1) * step;
 				UVRect rect = UVRect.FromSize(rectX, rectY, buttonSize, buttonSize);
 				Texture texture = Mods.GetCreatureTexture(type);
 				UI.CenteredUV(texture, ref rect);
 
-				RoomState firstState = default;
-				bool hasConflict = false;
-
-				if (isRegionMode) {
-					firstState = GetRoomState(null, type);
-				}
-				else {
-					bool first = true;
-					foreach (Room r in this.rooms) {
-						RoomState state = GetRoomState(r, type);
-						if (first) {
-							firstState = state;
-							first = false;
-						}
-						else if (state != firstState) {
-							hasConflict = true;
-							break;
-						}
-					}
-				}
-
+				(RoomState firstState, bool hasConflict) = this.EvaluateCreatures([type]);
 				bool isDimmed = !hasConflict && firstState.Attr == RoomAttractiveness.Default;
+
 				UI.ButtonResponse response = UI.TextureButton(rect, new UI.TextureButtonMods {
 					texture = texture,
 					textureColor = isDimmed ? Color.Grey : Color.White
 				});
 
 				if (response.hovered) {
-					hoverCreature = type;
+					hoverLabel = type;
+					hoverCreatures = [type];
 					hoverState = firstState;
 					hoverConflict = hasConflict;
 				}
-				if (response.clicked)
+				if (response.clicked) {
 					this.SetAllTo(this.selectedAttractiveness, type);
-
-				if (hasConflict || firstState.Attr != RoomAttractiveness.Default) {
-					float triSize = buttonSize * 0.34f;
-					float right = rectX + buttonSize;
-					float top = rectY + buttonSize;
-
-					if (hasConflict) {
-						Immediate.Color(ConflictColor);
-						Immediate.Begin(Immediate.PrimitiveType.TRIANGLES);
-						Immediate.Vertex(right, top);
-						Immediate.Vertex(right - triSize, top);
-						Immediate.Vertex(right, top - triSize);
-						Immediate.End();
-					}
-					else if (firstState.Inherited) {
-						AttractivenessOption option = AttractivenessOptions[(int) firstState.Attr];
-						Immediate.Color(Themes.Popup);
-						Immediate.Begin(Immediate.PrimitiveType.TRIANGLES);
-						Immediate.Vertex(right, top);
-						Immediate.Vertex(right - triSize, top);
-						Immediate.Vertex(right, top - triSize);
-						Immediate.End();
-
-						Immediate.Color(option.Color);
-						Immediate.Begin(Immediate.PrimitiveType.LINE_LOOP);
-						Immediate.Vertex(right, top);
-						Immediate.Vertex(right - triSize, top);
-						Immediate.Vertex(right, top - triSize);
-						Immediate.End();
-					}
-					else {
-						AttractivenessOption option = AttractivenessOptions[(int) firstState.Attr];
-						Immediate.Color(option.Color);
-						Immediate.Begin(Immediate.PrimitiveType.TRIANGLES);
-						Immediate.Vertex(right, top);
-						Immediate.Vertex(right - triSize, top);
-						Immediate.Vertex(right, top - triSize);
-						Immediate.End();
-					}
 				}
+
+				this.DrawCornerBadge(rectX, rectY, firstState, hasConflict);
 			}
 		}
 
@@ -183,14 +237,56 @@ public class RoomAttractivenessPopup : Popup {
 			}
 		}
 
-		if (!hoverCreature.IsNullOrEmpty() && this.isHovered) {
-			this.DrawTooltip(hoverCreature, hoverState, hoverConflict);
+		if (!hoverLabel.IsNullOrEmpty() && hoverCreatures != null && this.isHovered) {
+			this.DrawTooltip(hoverLabel, hoverCreatures, hoverState, hoverConflict);
 		}
 	}
 
-	private void DrawTooltip(string creature, RoomState singleState, bool hasConflict) {
-		List<(string text, Color color)> segments = [ ($"{creature}: ", Themes.Text) ];
+	private void DrawCornerBadge(float rectX, float rectY, RoomState state, bool hasConflict) {
+		if (!hasConflict && state.Attr == RoomAttractiveness.Default)
+			return;
 
+		float triSize = buttonSize * 0.34f;
+		float right = rectX + buttonSize;
+		float top = rectY + buttonSize;
+
+		if (hasConflict) {
+			Immediate.Color(ConflictColor);
+			Immediate.Begin(Immediate.PrimitiveType.TRIANGLES);
+			Immediate.Vertex(right, top);
+			Immediate.Vertex(right - triSize, top);
+			Immediate.Vertex(right, top - triSize);
+			Immediate.End();
+		}
+		else if (state.Inherited) {
+			AttractivenessOption option = AttractivenessOptions[(int) state.Attr];
+			Immediate.Color(Themes.Popup);
+			Immediate.Begin(Immediate.PrimitiveType.TRIANGLES);
+			Immediate.Vertex(right, top);
+			Immediate.Vertex(right - triSize, top);
+			Immediate.Vertex(right, top - triSize);
+			Immediate.End();
+
+			Immediate.Color(option.Color);
+			Immediate.Begin(Immediate.PrimitiveType.LINE_LOOP);
+			Immediate.Vertex(right, top);
+			Immediate.Vertex(right - triSize, top);
+			Immediate.Vertex(right, top - triSize);
+			Immediate.End();
+		}
+		else {
+			AttractivenessOption option = AttractivenessOptions[(int) state.Attr];
+			Immediate.Color(option.Color);
+			Immediate.Begin(Immediate.PrimitiveType.TRIANGLES);
+			Immediate.Vertex(right, top);
+			Immediate.Vertex(right - triSize, top);
+			Immediate.Vertex(right, top - triSize);
+			Immediate.End();
+		}
+	}
+
+	private void DrawTooltip(string label, List<string> creatureTypes, RoomState singleState, bool hasConflict) {
+		List<(string text, Color color)> segments = [($"{label}: ", Themes.Text)];
 		if (!hasConflict) {
 			AttractivenessOption option = AttractivenessOptions[(int) singleState.Attr];
 			segments.Add((option.Name, option.Color));
@@ -200,11 +296,19 @@ public class RoomAttractivenessPopup : Popup {
 		}
 		else {
 			Dictionary<RoomState, int> counts = [];
-			foreach (Room r in this.rooms) {
-				RoomState state = GetRoomState(r, creature);
-				counts[state] = counts.GetValueOrDefault(state) + 1;
+			bool isRegionMode = this.rooms.Count == 0;
+			foreach (string creature in creatureTypes) {
+				if (isRegionMode) {
+					RoomState state = GetRoomState(null, creature);
+					counts[state] = counts.GetValueOrDefault(state) + 1;
+				}
+				else {
+					foreach (Room r in this.rooms) {
+						RoomState state = GetRoomState(r, creature);
+						counts[state] = counts.GetValueOrDefault(state) + 1;
+					}
+				}
 			}
-
 			bool first = true;
 			foreach ((RoomState state, int count) in counts.OrderByDescending(kvp => kvp.Value)) {
 				if (!first) {
@@ -246,10 +350,23 @@ public class RoomAttractivenessPopup : Popup {
 		WorldWindow.worldHistory.Apply(change);
 	}
 
-	protected void ClampScroll() {
-		int items = Mods.creatures.Count / CreatureRows - 1;
-		float size = items * (buttonSize + buttonPadding);
+	protected void SetGroupTo(RoomAttractiveness attr, List<string> members) {
+		foreach (string member in members) {
+			string resolved = Mods.creatures.FirstOrDefault(c => string.Equals(c, member, StringComparison.OrdinalIgnoreCase)) ?? member;
+			this.SetAllTo(attr, resolved);
+		}
+	}
 
+	protected void ClampScroll() {
+		float step = buttonSize + buttonPadding;
+		int creatureRowCount = Math.Max(0, (Mods.creatures.Count - 3) / CreatureRows + 1);
+		int groupRowCount = (Mods.attractivenessGroups.Count + CreatureRows - 1) / CreatureRows;
+		float totalHeight = (creatureRowCount + groupRowCount) * step;
+		if (groupRowCount > 0) {
+			totalHeight += groupSeparatorHeight;
+		}
+		float visibleHeight = this.bounds.y1 - 0.1f - (this.bounds.y0 + 0.01f + buttonPadding);
+		float size = Math.Max(0f, totalHeight - visibleHeight);
 		if (this.targetScroll < -size) {
 			this.targetScroll = -size;
 			if (this.scroll <= -size + 0.06f) {
@@ -266,7 +383,8 @@ public class RoomAttractivenessPopup : Popup {
 	}
 
 	protected void Scroll(float deltaX, float deltaY) {
-		if (!this.isHovered || this.collapsed) return;
+		if (!this.isHovered || this.collapsed)
+			return;
 
 		this.targetScroll += deltaY * 0.06f;
 		this.ClampScroll();

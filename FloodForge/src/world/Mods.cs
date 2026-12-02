@@ -29,6 +29,10 @@ public static class Mods {
 
 	private static readonly Dictionary<string, Texture> objectTextures = [];
 
+	public static readonly Dictionary<string, List<string>> attractivenessGroups = [];
+	public static readonly Dictionary<string, string> attractivenessGroupDisplayNames = [];
+	public static readonly Dictionary<string, Texture> attractivenessGroupTextures = new Dictionary<string, Texture>(StringComparer.InvariantCultureIgnoreCase);
+
 	public static IEnumerable<Tag> Tags(string creature) => tags.Values.Where(t => t.Supports(creature));
 
 	public static void Initialize() {
@@ -68,6 +72,34 @@ public static class Mods {
 					.ForEach(x => {
 						creatureParseMap.Add(x[0].ToLowerInvariant(), x[1].ToLowerInvariant());
 					});
+				}
+			}
+
+			if (PathUtil.TryGetDirectory(dir, "attractiveness_groups", out string? attractivenessGroupsPath)) {
+				foreach (string filePath in Directory.GetFiles(attractivenessGroupsPath, "*.png")) {
+					string group = Path.GetFileNameWithoutExtension(filePath);
+					attractivenessGroupTextures.Add(group.ToLowerInvariant(), Texture.Load(filePath));
+					attractivenessGroupDisplayNames[group.ToLowerInvariant()] = group;
+				}
+
+				if (PathUtil.TryGetFile(attractivenessGroupsPath, "groups.txt", out string? file)) {
+					string? workingGroup = null;
+
+					string[] lines = File.ReadAllLines(file);
+					for (int i = 0; i < lines.Length; i++) {
+						string line = lines[i].Trim();
+						if (line.IsNullOrEmpty()) continue;
+
+						if (line.StartsWith('[')) {
+							workingGroup = line[1..^1].ToLowerInvariant();
+
+							if (!attractivenessGroups.ContainsKey(workingGroup))
+								attractivenessGroups[workingGroup] = [];
+						}
+						else if (workingGroup != null) {
+							attractivenessGroups[workingGroup].Add(line.ToLowerInvariant());
+						}
+					}
 				}
 			}
 
