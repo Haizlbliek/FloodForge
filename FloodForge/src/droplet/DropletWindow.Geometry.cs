@@ -453,7 +453,7 @@ public static partial class DropletWindow {
 			else if (drawingState == DrawingState.DrawingLineL || drawingState == DrawingState.DrawingLineR) {
 				if ((drawingState == DrawingState.DrawingLineL && !Mouse.Left) || (drawingState == DrawingState.DrawingLineR && !Mouse.Right)) {
 					dropletHistory.StartCollectingChanges([typeof(TileChange)]);
-					List <Vector2i> drawLine = LevelUtils.Line(drawStart.x, drawStart.y, mouseTile.x, mouseTile.y, selectedTool == GeometryTool.Shortcut);
+					List <Vector2i> drawLine = RoomUtils.Line(drawStart.x, drawStart.y, mouseTile.x, mouseTile.y, selectedTool == GeometryTool.Shortcut);
 					foreach (Vector2i point in drawLine) {
 						if (LoadedRoom.Inside(point)) {
 							ApplyTool(point.x, point.y, drawingState == DrawingState.DrawingLineR);
@@ -469,7 +469,7 @@ public static partial class DropletWindow {
 					drawingState = DrawingState.NoDrawing;
 				}
 				else if ((Mouse.Left || Mouse.Right) && (lastMouseTile != mouseTile)) {
-					List<Vector2i> drawLine = LevelUtils.Line(lastMouseTile.x, lastMouseTile.y, mouseTile.x, mouseTile.y, selectedTool == GeometryTool.Shortcut);
+					List<Vector2i> drawLine = RoomUtils.Line(lastMouseTile.x, lastMouseTile.y, mouseTile.x, mouseTile.y, selectedTool == GeometryTool.Shortcut);
 					foreach (Vector2i point in drawLine) {
 						if (LoadedRoom.Inside(point)) {
 							ApplyTool(point.x, point.y, Mouse.Right);
@@ -509,7 +509,7 @@ public static partial class DropletWindow {
 			else if (drawingState == DrawingState.DrawingLineL || drawingState == DrawingState.DrawingLineR) {
 				Program.gl.Enable(EnableCap.Blend);
 				Immediate.Alpha(0.5f);
-				List <Vector2i> drawLine = LevelUtils.Line(drawStart.x, drawStart.y, mouseTile.x, mouseTile.y, selectedTool == GeometryTool.Shortcut);
+				List <Vector2i> drawLine = RoomUtils.Line(drawStart.x, drawStart.y, mouseTile.x, mouseTile.y, selectedTool == GeometryTool.Shortcut);
 				foreach (Vector2i point in drawLine) {
 					UI.FillRect(Rect.FromSize(roomRect.x0 + point.x, roomRect.y1 - point.y - 1, 1f, 1f));
 				}
