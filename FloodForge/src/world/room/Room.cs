@@ -614,78 +614,47 @@ public class Room : MapDraggable {
 
 	void CheckShortcutEntrancePoints() {
 		this.allShortcutEntrancePoints.Clear();
+
+		const uint ALL_PATH_FLAGS = FLAG_SHORTCUT | FLAG_ROOM_EXIT | FLAG_DEN | FLAG_SCAVENGER_DEN | FLAG_WACK_A_MOLE_HOLE;
+		const uint NON_ENTRANCE_FLAGS = FLAG_ROOM_EXIT | FLAG_DEN | FLAG_SCAVENGER_DEN | FLAG_WACK_A_MOLE_HOLE;
+
+		Vector2i[] cardinals = [
+			new Vector2i(0, -1),
+			new Vector2i(-1, 0),
+			new Vector2i(1, 0),
+			new Vector2i(0, 1)
+		];
+
 		for (int y = 0; y < this.height; y++) {
 			for (int x = 0; x < this.width; x++) {
-				if ((this.GetTile(x, y) & FLAG_SHORTCUT) > 0) {
-					int[] tiles = new int[9];
+				uint centerTile = this.GetTile(x, y);
 
-					int index = 0;
-					for (int y2 = y - 1; y2 < y + 2; y2++) {
-						for (int x2 = x - 1; x2 < x + 2; x2++) {
-							int result = ((this.GetTile(x2, y2) & 15) == 1) ? 1 : 0;                    //  1 == solid
-							result += ((this.GetTile(x2, y2) & FLAG_SHORTCUT) > 0) ? 2 : 0;         //  2 == shortcut
-							result += ((this.GetTile(x2, y2) & FLAG_ROOM_EXIT) > 0) ? 4 : 0;            //  4 == roomexit
-							result += ((this.GetTile(x2, y2) & FLAG_DEN) > 0) ? 8 : 0;              //  8 == den
-							result += ((this.GetTile(x2, y2) & FLAG_SCAVENGER_DEN) > 0) ? 16 : 0;       // 16 == scav
-							result += ((this.GetTile(x2, y2) & FLAG_WACK_A_MOLE_HOLE) > 0) ? 32 : 0;    // 32 == wack-a-mole-hole
-							tiles[index] = result;
-							index++;
+				if ((centerTile & FLAG_SHORTCUT) == 0 || (centerTile & NON_ENTRANCE_FLAGS) != 0) {
+					continue;
+				}
+
+				int pathNeighbors = 0;
+				int airNeighbors = 0;
+				bool isOpposite = false;
+
+				for (int i = 0; i < 4; i++) {
+					uint neighbor = this.GetTile(x + cardinals[i].x, y + cardinals[i].y);
+					bool hasPath = (neighbor & ALL_PATH_FLAGS) != 0;
+					bool isAir = (neighbor & 15) != 1;
+
+					if (hasPath) pathNeighbors++;
+					if (isAir) airNeighbors++;
+
+					if (hasPath) {
+						uint opposite = this.GetTile(x + cardinals[3 - i].x, y + cardinals[3 - i].y);
+						if ((opposite & 15) != 1) {
+							isOpposite = true;
 						}
 					}
+				}
 
-					int directionCount = 0;
-					int airGaps = 0;
-
-					// only check rest if the tile is just a shortcut
-					if (tiles[4] == 2 || tiles[4] == 3) {
-						// check if all corners are solid
-						if ((tiles[0] & 1) == 0 || (tiles[2] & 1) == 0 || (tiles[6] & 1) == 0 || (tiles[8] & 1) == 0)
-							airGaps = 99;
-
-						int dirFlags = 0;
-						int airFlags = 0;
-						if ((tiles[1] & 62) > 0) {
-							directionCount++;
-							dirFlags |= 1;
-						}
-						if ((tiles[1] & 1) == 0) {
-							airGaps++;
-							airFlags |= 8;
-						}
-						if ((tiles[3] & 62) > 0) {
-							directionCount++;
-							dirFlags |= 2;
-						}
-						if ((tiles[3] & 1) == 0) {
-							airGaps++;
-							airFlags |= 4;
-						}
-						if ((tiles[5] & 62) > 0) {
-							directionCount++;
-							dirFlags |= 4;
-						}
-						if ((tiles[5] & 1) == 0) {
-							airGaps++;
-							airFlags |= 2;
-						}
-						if ((tiles[7] & 62) > 0) {
-							directionCount++;
-							dirFlags |= 8;
-						}
-						if ((tiles[7] & 1) == 0) {
-							airGaps++;
-							airFlags |= 1;
-						}
-
-						// check:
-						// - that only one of the sides is air,
-						// - that only one of the sides has direction
-						// - that the shortcut's direction and the airgap's direction are correct
-						// (correct as in opposite, which is why the bit assignments are opposite)
-						if ((directionCount == 1) && (airGaps == 1) && (airFlags == dirFlags)) {
-							this.allShortcutEntrancePoints.Add(new Vector2i(x, y));
-						}
-					}
+				if (pathNeighbors == 1 && airNeighbors == 1 && isOpposite) {
+					this.allShortcutEntrancePoints.Add(new Vector2i(x, y));
 				}
 			}
 		}
@@ -789,41 +758,52 @@ public class Room : MapDraggable {
 			}
 		}
 
-		// Side Exits
-		bool wasL = false, wasR = false;
+		// Left Exits
+		bool wasExit = false;
 		for (int y = 0; y < this.height; y++) {
-			bool airL = (this.GetTile(0, y) & 15) != 1;
-			bool airR = (this.GetTile(this.width - 1, y) & 15) != 1;
-			if (airL && !wasL)
+			bool air = (this.GetTile(0, y) & 15) != 1;
+			if (air && !wasExit)
 				this.roomBorderExits.Add(new(0, y));
-			if (airR && !wasR)
-				this.roomBorderExits.Add(new(this.width - 1, y));
-			wasL = airL;
-			wasR = airR;
+			wasExit = air;
 		}
 
-		// Sky & Sea Exits
-		wasL = false;
-		wasR = false;
+		// Right Exits
+		wasExit = false;
+		for (int y = 0; y < this.height; y++) {
+			bool air = (this.GetTile(this.width - 1, y) & 15) != 1;
+			if (air && !wasExit)
+				this.roomBorderExits.Add(new(this.width - 1, y));
+			wasExit = air;
+		}
+
+		// Sky Exits
+		wasExit = false;
 		for (int x = 0; x < this.width; x++) {
-			bool airL = (this.GetTile(x, 0) & 15) != 1;
-			bool airR = (this.GetTile(x, this.height - 1) & 15) != 1;
-			if (airL && !wasL)
+			bool air = (this.GetTile(x, 0) & 15) != 1;
+			if (air && !wasExit)
 				this.roomBorderExits.Add(new(x, 0));
-			if (airR && !wasR && this.data.waterHeight >= 0)
-				this.roomBorderExits.Add(new(x, this.height - 1));
-			wasL = airL;
-			wasR = airR;
+			wasExit = air;
+		}
+
+		// Sea Exits
+		if (this.data.waterHeight >= 0) {
+			wasExit = false;
+			for (int x = 0; x < this.width; x++) {
+				bool air = (this.GetTile(x, this.height - 1) & 15) != 1;
+				if (air && !wasExit)
+					this.roomBorderExits.Add(new(x, this.height - 1));
+				wasExit = air;
+			}
 		}
 
 		// Batfly Hives
 		for (int y = 0; y < this.height; y++) {
-			wasL = false;
+			wasExit = false;
 			for (int x = 0; x < this.width; x++) {
 				bool hive = (this.GetTile(x, y) & FLAG_BATFLY_HIVE) > 0;
-				if (!wasL && hive)
+				if (!wasExit && hive)
 					this.batflyHives.Add(new(x, y));
-				wasL = hive;
+				wasExit = hive;
 			}
 		}
 
