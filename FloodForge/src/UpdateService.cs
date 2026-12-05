@@ -45,7 +45,7 @@ public static class UpdateService {
 			? "https://api.github.com/repos/Haizlbliek/FloodForge/releases/latest"
 			: "https://api.github.com/repos/Haizlbliek/FloodForge/releases/tags/nightly";
 
-		Stream currentResponse = await client.GetStreamAsync(currentUrl);
+		using Stream currentResponse = await client.GetStreamAsync(currentUrl);
 		JsonNode? currentNode = await JsonNode.ParseAsync(currentResponse) ?? throw new FailedException();
 
 		bool currentAvailable = false;
@@ -62,15 +62,17 @@ public static class UpdateService {
 			currentAvailable = nightlyBuildDate < date;
 		}
 
-		Status = currentAvailable ? UpdateStatus.Available : UpdateStatus.Unavailable;
-
-		if (Status == UpdateStatus.Available) {
+		if (currentAvailable) {
 			(string? downloadUrl, string? checksum) = ParseAssetData(currentNode);
 			if (downloadUrl == null || checksum == null)
 				throw new FailedException();
 
 			updatePath = downloadUrl;
 			updateChecksum = checksum;
+			Status = UpdateStatus.Available;
+		}
+		else {
+			Status = UpdateStatus.Unavailable;
 		}
 	}
 
@@ -92,21 +94,30 @@ public static class UpdateService {
 		}));
 	}
 
+	private static bool isChecking;
+
 	public static async void Retry() {
+		if (isChecking)
+			return;
+
+		isChecking = true;
 		Status = UpdateStatus.Searching;
 
 		try {
 			await CheckForUpdates();
 		}
-		catch (Exception ex) when (ex is HttpRequestException or FailedException) {
+		catch (Exception ex) {
 			Logger.Warn("Failed to fetch update information");
 			Logger.Info(ex);
 			Status = UpdateStatus.Failed;
 		}
+		finally {
+			isChecking = false;
+		}
 	}
 
 	public static void SwitchBranch() {
-		PopupManager.Add(new ConfirmPopup($"Switch to the latest {(Nightly ? "Nightly" : "Release")} build?").Okay(async () => {
+		PopupManager.Add(new ConfirmPopup($"Switch to the latest {(Nightly ? "Release" : "Nightly")} build?").Okay(async () => {
 			PopupManager.Add(new InfoPopup("Fetching alternate branch info..."));
 			await FetchAndDownloadTrack(!Nightly);
 		}));
@@ -118,7 +129,7 @@ public static class UpdateService {
 				? "https://api.github.com/repos/Haizlbliek/FloodForge/releases/tags/nightly"
 				: "https://api.github.com/repos/Haizlbliek/FloodForge/releases/latest";
 
-			Stream response = await client.GetStreamAsync(targetUrl);
+			using Stream response = await client.GetStreamAsync(targetUrl);
 			JsonNode? node = await JsonNode.ParseAsync(response) ?? throw new FailedException();
 
 			(string? downloadUrl, string? checksum) = ParseAssetData(node);
