@@ -47,7 +47,7 @@ public class SplashArtPopup : Popup {
 		Main.Scroll += this.Scroll;
 
 #if !DEBUG
-		string switchText = UpdateService.Nightly ? "Switch to Nightly" : "Switch to Release";
+		string switchText = UpdateService.Nightly ? "Switch to Release" : "Switch to Nightly";
 		this.buttons.Add(new IconButton(switchText, 0.25f, 0.25f, 0.5f, 0.5f, () => {
 			UpdateService.SwitchBranch();
 			return true;
