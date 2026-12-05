@@ -3,6 +3,8 @@
 FloodForge is a remake of a few Rain World modding tools.
 It aims for intuitive controls, clean ui, and more features than anyone ever thought necessary.
 
+Read the **[FloodForge Documentation](https://haizlbliek.github.io/FloodForge-Docs/)** for guides!
+
 ## Installation
 
 FloodForge has two types of releases, Stable, and Nightly. Stable builds are released less frequently, but are usually safer. Nightly builds are automatically compiled after every commit, therefore they have the newest changes but are more likely to contain bugs and crashes.
