@@ -6,7 +6,7 @@ public class Region {
 	public string OldAcronym { get { return this.oldAcronym ?? this.acronym; } }
 	public bool retainOldFiles = true;
 	public string displayName = "";
-	public bool? roomFilesLowerCase = null;
+	public RoomFileCasing roomFilesCasing = RoomFileCasing.Unknown;
 
 	public string extraProperties = "";
 	public string extraWorld = "";
@@ -29,6 +29,8 @@ public class Region {
 	/// The location of the <c>mods/XX-rooms</c> folder used for exporting
 	/// </summary>
 	public string exportRoomsPath = null!;
+
+	public PathGetter? roomPaths = null;
 
 	public Dictionary<string, RoomAttractiveness> defaultAttractiveness = [];
 
@@ -64,4 +66,6 @@ public class Region {
 
 		return acronym;
 	}
+
+	public enum RoomFileCasing { Unknown, Upper, Lower, }
 }

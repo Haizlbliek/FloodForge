@@ -796,10 +796,12 @@ public static class WorldExporter {
 	}
 
 	public static string GetFileName(string roomName) {
-		if (WorldWindow.region.roomFilesLowerCase != null) {
-			return (bool)WorldWindow.region.roomFilesLowerCase ? roomName.ToLowerInvariant() : roomName.ToUpperInvariant();
-		}
-		return roomName;
+		return WorldWindow.region.roomFilesCasing switch {
+			Region.RoomFileCasing.Unknown => roomName,
+			Region.RoomFileCasing.Upper => roomName.ToUpperInvariant(),
+			Region.RoomFileCasing.Lower => roomName.ToLowerInvariant(),
+			_ => throw new NotImplementedException(),
+		};
 	}
 
 	private static void ExportLog(string message) {

@@ -6,7 +6,7 @@ namespace FloodForge.World;
 
 public static class RoomUtils {
 	public static void ExportGeometry(Room room) {
-		string geoPath = PathUtil.FindOrAssumeFile(WorldWindow.region.exportRoomsPath, WorldWindow.region.roomFilesLowerCase switch  { null => room.name, true => room.name.ToLowerInvariant(), false => room.name.ToUpperInvariant() } + ".txt");
+		string geoPath = PathUtil.FindOrAssumeFile(WorldWindow.region.exportRoomsPath, WorldExporter.GetFileName(room.name) + ".txt");
 		if (room.path.IsNullOrEmpty())
 			room.path = geoPath;
 		Logger.Info($"exporting {room.name} room geometry to path: {geoPath}");

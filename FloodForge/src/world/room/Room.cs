@@ -353,61 +353,76 @@ public class Room : MapDraggable {
 
 		string[] objectData = lines[5].Split('|', StringSplitOptions.RemoveEmptyEntries);
 
-		string[] geometryData = lines[11].Split('|', StringSplitOptions.RemoveEmptyEntries);
+		ReadOnlySpan<char> geometrySpan = lines[11].AsSpan();
 		int idx = 0;
-		foreach (string tile in geometryData) {
-			byte[] data = [.. tile.Split(',').Select(byte.Parse)];
-			this.geometry[idx] = data[0];
-			if (data[0] == 4)
-				this.geometry[idx] |= FLAG_SHORTCUT;
 
-			for (int i = 1; i < data.Length; i++) {
-				switch (data[i]) {
-					case 1:
-						this.geometry[idx] |= FLAG_VERTICAL_POLE;
-						break;
-					case 2:
-						this.geometry[idx] |= FLAG_HORIZONTAL_POLE;
-						break;
-					case 3:
-						this.geometry[idx] |= FLAG_SHORTCUT;
-						break;
-					case 6:
-						this.geometry[idx] |= FLAG_BACKGROUND_SOLID;
-						break;
-					case 7:
-						this.geometry[idx] |= FLAG_BATFLY_HIVE;
-						break;
-					case 8:
-						this.geometry[idx] |= FLAG_WATERFALL;
-						break;
-					case 9:
-						this.geometry[idx] |= FLAG_WACK_A_MOLE_HOLE;
-						break;
-					case 10:
-						this.geometry[idx] |= FLAG_GARBAGE_WORM_HOLE;
-						break;
-					case 11:
-						this.geometry[idx] |= FLAG_WORMGRASS;
-						break;
+		while (!geometrySpan.IsEmpty) {
+			int pipeIdx = geometrySpan.IndexOf('|');
+			ReadOnlySpan<char> tileSpan;
+			if (pipeIdx == -1) {
+				tileSpan = geometrySpan;
+				geometrySpan = default;
+			}
+			else {
+				tileSpan = geometrySpan[..pipeIdx];
+				geometrySpan = geometrySpan[(pipeIdx + 1)..];
+			}
 
-					case 4:
-						this.geometry[idx] = this.geometry[idx] | FLAG_ROOM_EXIT | FLAG_SHORTCUT;
-						this.allRoomExitPoints.Add((RoomExitType.Room, new Vector2i(idx / this.height, idx % this.height)));
-						break;
+			if (tileSpan.IsEmpty)
+				continue;
 
-					case 5:
-						this.geometry[idx] = this.geometry[idx] | FLAG_DEN | FLAG_SHORTCUT;
-						this.allRoomExitPoints.Add((RoomExitType.Den, new Vector2i(idx / this.height, idx % this.height)));
-						break;
+			int commaIdx = tileSpan.IndexOf(',');
+			ReadOnlySpan<char> firstPart = commaIdx == -1 ? tileSpan : tileSpan[..commaIdx];
+			byte baseTile = byte.Parse(firstPart);
 
-					case 12:
-						this.geometry[idx] = this.geometry[idx] | FLAG_SCAVENGER_DEN | FLAG_SHORTCUT;
-						this.allRoomExitPoints.Add((RoomExitType.Scavenger, new Vector2i(idx / this.height, idx % this.height)));
-						break;
+			uint cell = baseTile;
+			if (baseTile == 4)
+				cell |= FLAG_SHORTCUT;
+
+			if (commaIdx != -1) {
+				ReadOnlySpan<char> rest = tileSpan[(commaIdx + 1)..];
+				while (!rest.IsEmpty) {
+					int nextComma = rest.IndexOf(',');
+					ReadOnlySpan<char> flagSpan;
+					if (nextComma == -1) {
+						flagSpan = rest;
+						rest = default;
+					}
+					else {
+						flagSpan = rest[..nextComma];
+						rest = rest[(nextComma + 1)..];
+					}
+
+					switch (byte.Parse(flagSpan)) {
+						case 1: cell |= FLAG_VERTICAL_POLE; break;
+						case 2: cell |= FLAG_HORIZONTAL_POLE; break;
+						case 3: cell |= FLAG_SHORTCUT; break;
+						case 6: cell |= FLAG_BACKGROUND_SOLID; break;
+						case 7: cell |= FLAG_BATFLY_HIVE; break;
+						case 8: cell |= FLAG_WATERFALL; break;
+						case 9: cell |= FLAG_WACK_A_MOLE_HOLE; break;
+						case 10: cell |= FLAG_GARBAGE_WORM_HOLE; break;
+						case 11: cell |= FLAG_WORMGRASS; break;
+
+						case 4:
+							cell |= FLAG_ROOM_EXIT | FLAG_SHORTCUT;
+							this.allRoomExitPoints.Add((RoomExitType.Room, new Vector2i(idx / this.height, idx % this.height)));
+							break;
+
+						case 5:
+							cell |= FLAG_DEN | FLAG_SHORTCUT;
+							this.allRoomExitPoints.Add((RoomExitType.Den, new Vector2i(idx / this.height, idx % this.height)));
+							break;
+
+						case 12:
+							cell |= FLAG_SCAVENGER_DEN | FLAG_SHORTCUT;
+							this.allRoomExitPoints.Add((RoomExitType.Scavenger, new Vector2i(idx / this.height, idx % this.height)));
+							break;
+					}
 				}
 			}
-			idx++;
+
+			this.geometry[idx++] = cell;
 		}
 
 		this.valid = true;

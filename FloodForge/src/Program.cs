@@ -53,6 +53,10 @@ public static class Program {
 
 			window.Load += OnLoad;
 			window.Render += OnRender;
+			window.FocusChanged += (focused) => {
+				window.FramesPerSecond = focused ? 0.0 : 10.0;
+				window.VSync = focused;
+			};
 
 			window.Run();
 

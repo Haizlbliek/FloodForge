@@ -330,41 +330,16 @@ public static class WorldParser {
 			returnValue = new OffscreenRoom(name, name);
 		}
 		else {
-			string path = WorldWindow.region.importRoomsPath;
+			string? path = null;
 			if (name.StartsWith("gate", StringComparison.InvariantCultureIgnoreCase)) {
-				string parentPath = PathUtil.Parent(path);
+				string parentPath = PathUtil.Parent(WorldWindow.region.importRoomsPath);
 				path = PathUtil.FindDirectory(parentPath, "gates") ?? "";
 				if (path.IsNullOrEmpty()) {
 					Logger.Warn($"Couldn't find gates folder in {parentPath}");
 				}
 			}
 
-			string pathName = WorldWindow.region.roomFilesLowerCase == null ? name : ((bool)WorldWindow.region.roomFilesLowerCase ? name.ToLowerInvariant() : name.ToUpperInvariant());
-			string filePath = PathUtil.FindFile(path, pathName + ".txt", true) ?? "";
-			if (filePath.IsNullOrEmpty()) {
-				string casing = name.Equals(name.ToUpperInvariant()) ? "upper" : (name.Equals(name.ToLowerInvariant()) ? "lower" : "unknown");
-				filePath = PathUtil.FindFile(path, name + ".txt") ?? "";
-				if (filePath.IsNullOrEmpty())
-					Logger.Warn("Unable to find non-sensitive room");
-				else {
-					string fileName = Path.GetFileNameWithoutExtension(filePath);
-					string fileCasing = fileName.Equals(fileName.ToUpperInvariant()) ? "upper" : (fileName.Equals(fileName.ToLowerInvariant()) ? "lower" : "unknown");
-					if (fileCasing.Equals(casing, StringComparison.InvariantCultureIgnoreCase)) {
-						if (!casing.Equals("unknown")) {
-							WorldWindow.region.roomFilesLowerCase = casing.Equals("lower");
-							Logger.Warn($"set roomFilesLowerCase to {WorldWindow.region.roomFilesLowerCase}");
-						}
-					}
-					else if (!fileCasing.Equals("unknown")) {
-						WorldWindow.region.roomFilesLowerCase = fileCasing.Equals("lower");
-						Logger.Warn($"set roomFilesLowerCase to {WorldWindow.region.roomFilesLowerCase}");
-					}
-				}
-			}
-			if (filePath.IsNullOrEmpty()) {
-				Logger.Warn($"Room file {path}/{pathName}.txt could not be found");
-			}
-
+			string filePath = (path == null ? WorldWindow.region.roomPaths!.Get(name) : PathUtil.FindFile(path, name + ".txt")) ?? "";
 			returnValue = new Room(filePath, name);
 		}
 		return returnValue;
@@ -1073,6 +1048,8 @@ public static class WorldParser {
 		WorldParseState parseState = WorldParseState.None;
 		WorldWindow.invalidCreatures = [];
 
+		PerformanceStopwatch ps = new PerformanceStopwatch();
+
 		foreach (string line in File.ReadAllLines(path)) {
 			if (line.IsNullOrEmpty() || line.StartsWith("//")) continue;
 
@@ -1084,6 +1061,7 @@ public static class WorldParser {
 
 				parseState = WorldParseState.Rooms;
 				Logger.Info("World - Rooms");
+				ps.Restart();
 				continue;
 			}
 
@@ -1098,6 +1076,7 @@ public static class WorldParser {
 					WorldWindow.region.offscreenDen = new OffscreenRoom("offscreenden" + WorldWindow.region.acronym, "OffScreenDen_" + WorldWindow.region.acronym);
 					WorldWindow.region.rooms.Add(WorldWindow.region.offscreenDen);
 				}
+				ps.End("Rooms");
 				continue;
 			}
 
@@ -1109,6 +1088,7 @@ public static class WorldParser {
 
 				parseState = WorldParseState.Creatures;
 				Logger.Info("World - Creatures");
+				ps.Restart();
 				continue;
 			}
 
@@ -1119,6 +1099,7 @@ public static class WorldParser {
 				}
 
 				parseState = WorldParseState.None;
+				ps.End("Creatures");
 				continue;
 			}
 
@@ -1130,6 +1111,7 @@ public static class WorldParser {
 
 				parseState = WorldParseState.ConditionalLinks;
 				Logger.Info("World - Conditional Links");
+				ps.Restart();
 				continue;
 			}
 
@@ -1140,6 +1122,7 @@ public static class WorldParser {
 				}
 
 				parseState = WorldParseState.None;
+				ps.End("Conditional Links");
 				continue;
 			}
 
@@ -1151,6 +1134,7 @@ public static class WorldParser {
 
 				parseState = WorldParseState.BatMigrationBlockages;
 				Logger.Info("World - Bat Migration Blockages");
+				ps.Restart();
 				continue;
 			}
 
@@ -1161,6 +1145,7 @@ public static class WorldParser {
 				}
 
 				parseState = WorldParseState.None;
+				ps.End("Bat Migration Blockages");
 				continue;
 			}
 
@@ -1315,6 +1300,8 @@ public static class WorldParser {
 	}
 
 	private static bool ImportWorldFile(string worldPath, (string, string)? lastExportPaths, out string? message) {
+		PerformanceStopwatch ps = new PerformanceStopwatch();
+
 		message = null;
 		WorldWindow.importIncomplete = true;
 		WorldWindow.worldHistory.Clear();
@@ -1326,7 +1313,7 @@ public static class WorldParser {
 		WorldWindow.region.exportRoomsPath = lastExportPaths?.Item2!;
 		WorldWindow.region.acronym = Path.GetFileNameWithoutExtension(worldPath);
 		WorldWindow.region.acronym = WorldWindow.region.acronym[(WorldWindow.region.acronym.IndexOfReverse('_') + 1)..];
-		WorldWindow.region.roomFilesLowerCase = null;
+		WorldWindow.region.roomFilesCasing = Region.RoomFileCasing.Unknown;
 		Logger.Info($"Importing new region; worldPath: {worldPath}; acronym: {WorldWindow.region.acronym}");
 
 		{
@@ -1375,16 +1362,21 @@ public static class WorldParser {
 			return false;
 		}
 		WorldWindow.region.importRoomsPath = roomsPath;
+		WorldWindow.region.roomPaths = new PathGetter(WorldWindow.region.importRoomsPath);
+		WorldWindow.region.roomFilesCasing = WorldWindow.region.roomPaths.DetectedCasing;
 
+		ps.Restart();
 		string? propertiesPath = PathUtil.FindFile(WorldWindow.region.importFolderPath, "properties.txt");
 		if (propertiesPath != null) {
 			Logger.Info("Loading properties");
 			ParseProperties(propertiesPath);
 		}
+		ps.End("Properties");
 
 		Logger.Info("Loading world");
 
 		if (!ParseWorld(worldPath)) return false;
+		ps.End("World");
 
 		string? mapPath = PathUtil.FindFile(WorldWindow.region.importFolderPath, "map_" + WorldWindow.region.acronym + ".txt");
 		if (mapPath != null) {
@@ -1394,6 +1386,7 @@ public static class WorldParser {
 		else {
 			Logger.Info("Map file not found");
 		}
+		ps.End("Map");
 
 		Logger.Info("Loading extra room data");
 
@@ -1406,12 +1399,15 @@ public static class WorldParser {
 				room.data.attractiveness = attr.Item2;
 			}
 		}
+		ps.End("Extra room data");
 
 		Logger.Info("Searching for display name");
 		WorldWindow.region.displayName = GetRegionDisplayName(worldPath);
+		ps.End("Display name");
 
 		Logger.Info("Retrieving persistent data");
 		PersistentData.GetPersistentData(WorldWindow.region.acronym);
+		ps.End("Persistent data");
 
 		Logger.Info("World file imported");
 
